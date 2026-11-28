@@ -22,8 +22,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from . import evidence
+from .agents import GEMINI_MODEL
 from .gates import FINDING_DECISIONS, GATE_SPECS, record_gate_decision
-from .orchestrator import FactoryOrchestrator, HumanGateBlockedError
+from .orchestrator import FactoryOrchestrator, HumanGateBlockedError, QuotaExhaustedError
 from .state import (
     AWAITING_CLARIFICATION,
     AWAITING_FINDING_DECISIONS,
@@ -58,7 +59,12 @@ GATE_LABELS = {
 }
 TEAM = ["Ruben Perez", "Hector Castro", "Javier Ortiz"]
 
-OrchestratorFactory = Callable[[Path], FactoryOrchestrator]
+OrchestratorFactory = Callable[[Path, str | None], FactoryOrchestrator]
+MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$")
+
+
+class LaunchIn(BaseModel):
+    model: str | None = None
 
 
 class GateDecisionIn(BaseModel):
@@ -107,6 +113,8 @@ class JobRegistry:
                 message = f"Run stopped at {state['status']}"
             except HumanGateBlockedError as exc:
                 status, message = "blocked", str(exc)
+            except QuotaExhaustedError as exc:
+                status, message = "quota", _quota_message(exc)
             except Exception as exc:  # surfaced in the UI; full trace stays in the server log
                 traceback.print_exc()
                 status, message = "error", f"{type(exc).__name__}: {exc}"
@@ -124,8 +132,21 @@ class JobRegistry:
             thread.join(timeout)
 
 
-def _default_orchestrator(repo_root: Path) -> FactoryOrchestrator:
-    return FactoryOrchestrator(repo_root=repo_root)
+def _default_orchestrator(repo_root: Path, model: str | None = None) -> FactoryOrchestrator:
+    return FactoryOrchestrator(repo_root=repo_root, model_override=model)
+
+
+def _quota_message(exc: QuotaExhaustedError) -> str:
+    wait = ""
+    if exc.retry_after_seconds:
+        hours, rem = divmod(int(exc.retry_after_seconds), 3600)
+        wait = f" Google indica reintentar en ~{hours} h {rem // 60} min."
+    return (
+        f"Cuota de Gemini agotada para el modelo {exc.model or '?'}.{wait} "
+        "El run quedó guardado en su estado actual: no se reintentó para no gastar más "
+        "peticiones. Presiona Continuar cuando la cuota se reinicie, o usa otro modelo "
+        "(campo 'Modelo') que tenga cuota propia."
+    )
 
 
 def _cr_title(path: Path) -> str:
@@ -205,6 +226,7 @@ def create_app(
     def config() -> dict[str, Any]:
         return {
             "team": TEAM,
+            "default_model": GEMINI_MODEL,
             "api_key_configured": bool(
                 os.environ.get("GOOGLE_API_KEY")
                 or os.environ.get("GEMINI_API_KEY")
@@ -286,24 +308,27 @@ def create_app(
             raise HTTPException(404, "Artifact not found")
         return {"name": name, "content": path.read_text(encoding="utf-8", errors="replace")}
 
-    def _launch(cid: str, action: str) -> dict[str, Any]:
-        orch = orchestrator_factory(repo_root)
+    def _launch(cid: str, action: str, body: LaunchIn | None) -> dict[str, Any]:
+        model = (body.model or "").strip() if body else ""
+        if model and not MODEL_RE.match(model):
+            raise HTTPException(400, "Invalid model name")
+        orch = orchestrator_factory(repo_root, model or None)
         fn = (lambda: orch.run(cid)) if action == "run" else (lambda: orch.resume(cid))
         return jobs.start(cid, action, fn)
 
     @app.post("/api/runs/{change_id}/start")
-    def start(change_id: str) -> dict[str, Any]:
+    def start(change_id: str, body: LaunchIn | None = None) -> dict[str, Any]:
         cid = _validate_cid(change_id)
         if not sorted((repo_root / "change_requests").glob(f"{cid}-*.md")):
             raise HTTPException(404, f"{cid} not found")
-        return _launch(cid, "run")
+        return _launch(cid, "run", body)
 
     @app.post("/api/runs/{change_id}/resume")
-    def resume(change_id: str) -> dict[str, Any]:
+    def resume(change_id: str, body: LaunchIn | None = None) -> dict[str, Any]:
         cid = _validate_cid(change_id)
         if not state_path(cid, repo_root).exists():
             raise HTTPException(404, f"Run {cid} has not been started")
-        return _launch(cid, "resume")
+        return _launch(cid, "resume", body)
 
     @app.post("/api/runs/{change_id}/gates/{gate}")
     def decide(change_id: str, gate: str, body: GateDecisionIn) -> dict[str, Any]:

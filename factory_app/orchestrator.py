@@ -73,9 +73,38 @@ def extract_json_block(text: str) -> dict[str, Any] | None:
     return None
 
 
+class QuotaExhaustedError(RuntimeError):
+    """Gemini quota that short retries cannot fix (daily limit or a long retryDelay).
+
+    The run stays checkpointed at its current state; `resume` continues once quota resets.
+    """
+
+    def __init__(self, message: str, *, retry_after_seconds: int | None, model: str | None):
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+        self.model = model
+
+
+RETRY_DELAY_RE = re.compile(r"retryDelay['\"]?\s*:\s*['\"](\d+(?:\.\d+)?)s")
+# Longer than this, retrying in-process only burns requests: stop and checkpoint instead.
+MAX_INLINE_RETRY_DELAY_S = 120
+
+
 def _is_transient_error(exc: Exception) -> bool:
     text = f"{type(exc).__name__}: {exc}"
     return any(marker in text for marker in TRANSIENT_MARKERS)
+
+
+def _quota_exhaustion(exc: Exception) -> int | None | bool:
+    """Return retry seconds (or True if unknown) when a 429 is a non-transient quota."""
+    text = str(exc)
+    if "429" not in text and "RESOURCE_EXHAUSTED" not in text:
+        return False
+    match = RETRY_DELAY_RE.search(text)
+    delay = int(float(match.group(1))) if match else None
+    if "PerDay" in text or (delay is not None and delay > MAX_INLINE_RETRY_DELAY_S):
+        return delay if delay is not None else True
+    return False
 
 
 def _read_if_exists(path: Path) -> str | None:
@@ -463,6 +492,21 @@ class FactoryOrchestrator:
                     output = self.agent_runner(agent, prompt_text, session_id, initial_state)
                     return output, session_id
                 except Exception as exc:
+                    quota = _quota_exhaustion(exc)
+                    if quota is not False:
+                        state["quota_exhausted"] = {
+                            "at": utc_now(),
+                            "agent": agent.name,
+                            "model": getattr(agent, "model", None),
+                            "retry_after_seconds": None if quota is True else quota,
+                        }
+                        save_state(state, self.repo_root)
+                        raise QuotaExhaustedError(
+                            f"Gemini quota exhausted for model {getattr(agent, 'model', '?')} "
+                            f"while running {agent.name}; run checkpointed at {state['status']}",
+                            retry_after_seconds=None if quota is True else quota,
+                            model=getattr(agent, "model", None),
+                        ) from exc
                     if not _is_transient_error(exc) or attempt >= self.max_retries:
                         save_state(state, self.repo_root)
                         raise
@@ -974,6 +1018,13 @@ class FactoryOrchestrator:
 
         if initial_status in TERMINAL_STATES:
             return state
+
+        # Record which model this attempt uses (runs started before M4 lack it).
+        model = self.model_override or agents.GEMINI_MODEL
+        if state.get("model") != model or "quota_exhausted" in state:
+            state["model"] = model
+            state.pop("quota_exhausted", None)
+            save_state(state, self.repo_root)
 
         if initial_status == AWAITING_CLARIFICATION:
             if state["human_gates"].get("clarification") != "APPROVED":

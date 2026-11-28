@@ -20,12 +20,13 @@ def _client(tmp_path: Path, review_must_fix: list[int] | None = None):
     ws = _make_workspace(tmp_path)
     runner = _make_runner(review_must_fix or [1, 0])
 
-    def factory(repo_root: Path) -> FactoryOrchestrator:
+    def factory(repo_root: Path, model: str | None = None) -> FactoryOrchestrator:
         return FactoryOrchestrator(
             repo_root=repo_root,
             agent_runner=runner,
             verification_runner=_make_fake_verifier([True]),
             security_runner=_clean_security_runner,
+            model_override=model,
         )
 
     app = create_app(repo_root=ws, orchestrator_factory=factory)
@@ -52,7 +53,7 @@ def test_console_lists_crs_and_serves_ui(tmp_path: Path):
     assert crs[0]["status"] is None
     assert "Factory Console" in client.get("/").text
     config = client.get("/api/config").json()
-    assert set(config) == {"team", "api_key_configured", "gates"}
+    assert set(config) == {"team", "api_key_configured", "gates", "default_model"}
 
 
 def test_console_full_flow_through_all_gates(tmp_path: Path):
