@@ -79,7 +79,7 @@ Estados y transiciones formales: [STATE_MACHINE.md](STATE_MACHINE.md).
 | Security gate | `scripts/security_scan.py` | C | por hacer |
 | Evidencia / trazabilidad | `factory_app/evidence.py` | A | ✅ hecho (M4) |
 | CLI | `scripts/factory.py` (`run`, `resume`, `status`) | A | ✅ hecho |
-| Evals | `tests/eval/` | C | starter (3 casos → 6) |
+| Evals | `tests/eval/`, `scripts/run_evals.py` | C | ✅ hecho (E01–E06, guardrails + en vivo) |
 
 ## 4. Permisos por agente (least privilege)
 
