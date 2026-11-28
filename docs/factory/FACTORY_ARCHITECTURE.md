@@ -72,13 +72,13 @@ Estados y transiciones formales: [STATE_MACHINE.md](STATE_MACHINE.md).
 | Prompts | `factory_app/prompts.py` | B | starter (ajustar a contratos) |
 | Contratos de agentes | `factory_app/contracts/*.yaml` | B | **borrador** |
 | Tools acotadas | `factory_app/tools.py` | B (escritura) / C (scanners) | starter (read-only) |
-| Estado de la fábrica | `factory_app/state.py` | A | por hacer |
-| Orquestador | `factory_app/orchestrator.py` | A | por hacer |
-| Gates humanos | `factory_app/gates.py` + `scripts/approve_gate.py` | A | starter (extender con rol/nombre) |
+| Estado de la fábrica | `factory_app/state.py` | A | ✅ hecho (M1–M4) |
+| Orquestador | `factory_app/orchestrator.py` | A | ✅ hecho (Gate 0 → Gate 3, fix loop) |
+| Gates humanos | `factory_app/gates.py` + `scripts/approve_gate.py` | A | ✅ hecho (rol/nombre, decisión por finding) |
 | Verification gate | `scripts/verify_repo.py` | C | starter (extender) |
 | Security gate | `scripts/security_scan.py` | C | por hacer |
-| Evidencia / trazabilidad | `factory_app/evidence.py` | A | por hacer |
-| CLI | `scripts/factory.py` (`run`, `resume`, `status`) | A | por hacer |
+| Evidencia / trazabilidad | `factory_app/evidence.py` | A | ✅ hecho (M4) |
+| CLI | `scripts/factory.py` (`run`, `resume`, `status`) | A | ✅ hecho |
 | Evals | `tests/eval/` | C | starter (3 casos → 6) |
 
 ## 4. Permisos por agente (least privilege)

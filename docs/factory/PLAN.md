@@ -48,9 +48,9 @@ Reglas de colaboración:
 
 | Día | Fecha | Objetivo | Responsable |
 |---|---|---|---|
-| Lun–Mar | 23/24-nov | Reviewer + Security en contexto independiente y read-only; Semgrep/pip-audit/secret scan como gate | C |
-| Lun–Mar | 23/24-nov | Human Gate 2 (decisiones por finding) + loop Fix → Re-verify → Re-review | A, B |
-| Mié | 25-nov | Evidence consolidation: `traceability.md`, `14-evidence-summary.md`, `factory-run.json`, Release Gate | A |
+| Lun–Mar | 23/24-nov | ✅ (M3, PR #6/#7) Reviewer + Security en contexto independiente y read-only; Semgrep/pip-audit/secret scan como gate | C |
+| Lun–Mar | 23/24-nov | ✅ (M4) Human Gate 2 (decisiones por finding) + loop Fix → Re-verify → Re-review | A, B |
+| Mié | 25-nov | ✅ (M4) Evidence consolidation: `traceability.md`, `14-evidence-summary.md`, `factory-run.json`, Release Gate | A |
 | Mié–Jue | 25/26-nov | Runs completos: **CR-001** (feature), **CR-003** (bug/regresión), **CR-002** (seguridad) y **CR-005** (ambigüedad) | Todos (rotando roles) |
 | Vie–Sáb | 27/28-nov | Evals E01–E06 + métricas + comparación baseline vs mejorado (`agents-cli eval compare`) | C (+B) |
 | Dom | 29-nov | Congelar: README final, docs, limpieza; CR-004 si hay tiempo | Todos |

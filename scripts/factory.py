@@ -21,8 +21,14 @@ from factory_app.state import (  # noqa: E402
     AWAITING_CLARIFICATION,
     AWAITING_FINDING_DECISIONS,
     AWAITING_PLAN_APPROVAL,
+    AWAITING_RELEASE_DECISION,
     BLOCKED,
     CODING_RUNNING,
+    CONSOLIDATING_EVIDENCE,
+    FIXING,
+    READY_FOR_HUMAN_MERGE,
+    REREVIEWING,
+    REVERIFYING,
     REVIEWING,
     load_state,
     normalize_change_id,
@@ -55,12 +61,25 @@ def _next_action_hint(state: dict) -> str:
     if status == REVIEWING:
         return f"Run `uv run python scripts/factory.py resume {cid}` to run Reviewer + Security."
     if status == AWAITING_FINDING_DECISIONS:
+        if state["human_gates"].get("findings") not in {None, "PENDING"}:
+            return f"Run `uv run python scripts/factory.py resume {cid}`."
         return (
             f'Human Reviewer must decide findings: `uv run python scripts/approve_gate.py {cid} '
-            'findings APPROVED "<reason>" --by "<name>" --role "Human Reviewer"`'
+            'findings MODIFIED "<reason>" --finding RF-1=ACCEPTED --finding SEC-1=DEFERRED '
+            '--by "<name>" --role "Human Reviewer"` (decision APPROVED = no fixes)'
         )
+    if status in {FIXING, REVERIFYING, REREVIEWING, CONSOLIDATING_EVIDENCE}:
+        return f"Run `uv run python scripts/factory.py resume {cid}` to continue."
+    if status == AWAITING_RELEASE_DECISION:
+        return (
+            f'Release Manager must decide: `uv run python scripts/approve_gate.py {cid} '
+            'release READY_FOR_HUMAN_MERGE "<reason>" --by "<name>" --role "Release Manager"`'
+        )
+    if status == READY_FOR_HUMAN_MERGE:
+        return "Ready for HUMAN merge. The factory never merges automatically."
     if status == BLOCKED:
-        return "Run BLOCKED (verification iterations exhausted). Human intervention required."
+        last_note = state.get("history", [{}])[-1].get("note", "")
+        return f"Run BLOCKED: {last_note}. Human intervention required."
     return f"Current state: {status}"
 
 

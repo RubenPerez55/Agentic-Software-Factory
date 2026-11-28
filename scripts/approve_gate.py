@@ -14,7 +14,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from factory_app.gates import GATE_SPECS, record_gate_decision  # noqa: E402
+from factory_app.gates import (  # noqa: E402
+    GATE_SPECS,
+    parse_finding_decisions,
+    record_gate_decision,
+)
 from factory_app.state import StateTransitionError  # noqa: E402
 
 
@@ -31,6 +35,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Human role allowed for the gate: Product Owner, Tech Lead, Human Reviewer, "
         "Release Manager",
     )
+    parser.add_argument(
+        "--finding",
+        action="append",
+        default=[],
+        metavar="ID=DECISION",
+        help="Gate 2 only: per-finding decision, repeatable (e.g. --finding RF-1=ACCEPTED "
+        "--finding SEC-1=DEFERRED). Unlisted findings inherit the overall decision.",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -41,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
             args.reason,
             by=args.by,
             role=args.role,
+            finding_decisions=parse_finding_decisions(args.finding),
             repo_root=ROOT,
         )
     except (ValueError, FileNotFoundError, StateTransitionError) as exc:

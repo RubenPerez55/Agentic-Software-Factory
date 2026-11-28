@@ -52,7 +52,48 @@ GATE_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
+FINDING_DECISIONS = {"ACCEPTED", "REJECTED", "MODIFIED", "DEFERRED"}
+
+
+def parse_finding_decisions(items: list[str] | None) -> dict[str, str]:
+    """Parse CLI `ID=DECISION` pairs (e.g. `RF-1=ACCEPTED`) into a mapping."""
+    parsed: dict[str, str] = {}
+    for item in items or []:
+        if "=" not in item:
+            raise ValueError(f"Invalid finding decision {item!r}; expected ID=DECISION")
+        fid, dec = item.split("=", 1)
+        parsed[fid.strip().upper()] = dec.strip().upper()
+    return parsed
+
+
+def known_finding_ids(state: dict[str, Any]) -> set[str]:
+    ids: set[str] = set()
+    for key in ("review", "security"):
+        for finding in state.get(key, {}).get("findings", []) or []:
+            if isinstance(finding, dict) and finding.get("id"):
+                ids.add(str(finding["id"]).upper())
+    return ids
+
+
+def gate_artifact_name(gate_key: str, state: dict[str, Any]) -> str:
+    """Official artifact name; Gate 2 rounds after the first get an `.iterN` suffix."""
+    name = GATE_SPECS[gate_key]["artifact"]
+    review_round = int(state.get("iterations", {}).get("review", 0))
+    if gate_key == "findings" and review_round > 1:
+        stem, ext = name.rsplit(".", 1)
+        return f"{stem}.iter{review_round}.{ext}"
+    return name
+
+
 def _format_markdown_decision(record: dict[str, Any]) -> str:
+    per_finding = ""
+    if record.get("finding_decisions"):
+        rows = "\n".join(
+            f"| {fid} | `{dec}` |" for fid, dec in sorted(record["finding_decisions"].items())
+        )
+        per_finding = (
+            "## Per-finding decisions\n\n| Finding | Decision |\n|---|---|\n" + rows + "\n\n"
+        )
     return (
         f"# Human Gate Decision — {record['gate'].title()} ({record['change_id']})\n\n"
         f"- **Decision:** `{record['decision']}`\n"
@@ -60,7 +101,8 @@ def _format_markdown_decision(record: dict[str, Any]) -> str:
         f"- **Role:** {record['role']}\n"
         f"- **Recorded at:** {record['recorded_at']}\n"
         f"- **Reason / Notes:** {record['reason']}\n\n"
-        "```json\n"
+        + per_finding
+        + "```json\n"
         f"{json.dumps(record, indent=2)}\n"
         "```\n"
     )
@@ -74,9 +116,15 @@ def record_gate_decision(
     *,
     by: str,
     role: str,
+    finding_decisions: dict[str, str] | None = None,
     repo_root: Path = REPO_ROOT,
 ) -> tuple[dict[str, Any], Path]:
-    """Validate and record a signed human decision for a blocking Human Gate."""
+    """Validate and record a signed human decision for a blocking Human Gate.
+
+    For Gate 2 (`findings`), `finding_decisions` maps finding IDs (RF-n / SEC-n) to
+    ACCEPTED / REJECTED / MODIFIED / DEFERRED. Findings not listed inherit the overall
+    decision.
+    """
     cid = normalize_change_id(change_id)
     gate_key = gate.strip().lower()
     dec = decision.strip().upper()
@@ -123,8 +171,29 @@ def record_gate_decision(
             f"Gate {gate_key!r} cannot be decided while run is in state "
             f"{state['status']!r} (expected {spec['expected_state']!r})"
         )
+    # Check the release guard before writing any artifact, so a refused decision leaves
+    # no signed record behind.
+    if dec == READY_FOR_HUMAN_MERGE and state["verification"].get("status") != "PASS":
+        raise StateTransitionError(
+            "Cannot record READY_FOR_HUMAN_MERGE: latest verification.status must be PASS"
+        )
 
-    record = {
+    per_finding = {
+        k.strip().upper(): v.strip().upper() for k, v in (finding_decisions or {}).items()
+    }
+    if per_finding and gate_key != "findings":
+        raise ValueError("Per-finding decisions are only valid for the 'findings' gate")
+    bad = {fid: d for fid, d in per_finding.items() if d not in FINDING_DECISIONS}
+    if bad:
+        raise ValueError(
+            f"Invalid per-finding decisions {bad}. Expected one of: {sorted(FINDING_DECISIONS)}"
+        )
+    known = known_finding_ids(state)
+    unknown = sorted(set(per_finding) - known) if known else []
+    if unknown:
+        raise ValueError(f"Unknown finding IDs {unknown}. Known findings: {sorted(known)}")
+
+    record: dict[str, Any] = {
         "change_id": cid,
         "gate": gate_key,
         "decision": dec,
@@ -133,8 +202,11 @@ def record_gate_decision(
         "reason": clean_reason,
         "recorded_at": utc_now(),
     }
+    if gate_key == "findings":
+        record["review_round"] = int(state.get("iterations", {}).get("review", 0))
+        record["finding_decisions"] = per_finding
 
-    artifact_name = spec["artifact"]
+    artifact_name = gate_artifact_name(gate_key, state)
     artifact_path = run_dir(cid, repo_root) / artifact_name
     if artifact_name.endswith(".json"):
         artifact_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -143,6 +215,9 @@ def record_gate_decision(
 
     actor = f"{clean_by} ({clean_role})"
     state["human_gates"][gate_key] = dec
+    state.setdefault("human_decisions", []).append({**record, "artifact": artifact_name})
+    if gate_key == "findings":
+        state["finding_decisions"] = per_finding
 
     if gate_key in {"clarification", "plan"} and dec == "REJECTED":
         transition(
@@ -163,6 +238,10 @@ def record_gate_decision(
             note=clean_reason,
             repo_root=repo_root,
         )
+        # Final structured history now that the run reached a terminal state.
+        from .evidence import write_factory_run
+
+        write_factory_run(state, repo_root)
     else:
         state["history"].append(
             {

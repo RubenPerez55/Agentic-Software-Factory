@@ -124,7 +124,7 @@ def init_run(
         "branch": f"cr/{cid}",
         "created_at": now,
         "updated_at": now,
-        "iterations": {"verify": 0, "review": 0},
+        "iterations": {"verify": 0, "review": 0, "fix": 0},
         "rate_limit_retries": 0,
         "human_gates": {
             "clarification": "NOT_REQUIRED",
@@ -193,12 +193,20 @@ def transition(
         raise StateTransitionError(
             "Cannot enter REVIEWING: verification.status must be PASS"
         )
-    if to_state == CONSOLIDATING_EVIDENCE and state["human_gates"].get("findings") not in {
-        "APPROVED",
-        "NO_BLOCKING",
+    if to_state == CONSOLIDATING_EVIDENCE and state["human_gates"].get("findings") in {
+        None,
+        "PENDING",
     }:
         raise StateTransitionError(
             "Cannot enter CONSOLIDATING_EVIDENCE: findings must have human decisions"
+        )
+    if to_state == FIXING and state["human_gates"].get("findings") in {None, "PENDING"}:
+        raise StateTransitionError(
+            "Cannot enter FIXING: findings must have human decisions (Human Gate 2)"
+        )
+    if to_state == READY_FOR_HUMAN_MERGE and state["verification"].get("status") != "PASS":
+        raise StateTransitionError(
+            "Cannot enter READY_FOR_HUMAN_MERGE: latest verification.status must be PASS"
         )
 
     state["status"] = to_state
