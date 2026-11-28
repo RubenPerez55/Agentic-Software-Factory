@@ -512,7 +512,12 @@ class FactoryOrchestrator:
                         raise
                     state["rate_limit_retries"] = state.get("rate_limit_retries", 0) + 1
                     save_state(state, self.repo_root)
+                    # Honor Google's short retryDelay (per-minute limits) when it is longer
+                    # than our exponential backoff; otherwise every retry hits the same wall.
                     delay = self.base_backoff_seconds * (2**attempt)
+                    match = RETRY_DELAY_RE.search(str(exc))
+                    if match:
+                        delay = max(delay, float(match.group(1)) + 1.0)
                     self.sleep_fn(delay)
         finally:
             if self.model_override is not None and original_model is not None:
