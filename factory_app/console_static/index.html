@@ -101,6 +101,9 @@
   .msg.err { background: var(--err-soft); color: var(--err); }
   .msg.ok { background: var(--ok-soft); color: var(--ok); }
   .msg.info { background: var(--accent-soft); color: var(--accent); }
+  .msg.warn { background: var(--warn-soft); color: var(--warn); }
+  .launch { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .launch .model { width: 220px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; font-size: 12px; }
@@ -133,7 +136,7 @@
   .warnbar { background: var(--warn-soft); color: var(--warn); padding: 8px 20px; font-size: 13px; }
   @media (max-width: 1150px) { .grid2 { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
-    .layout { grid-template-columns: 1fr; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
     aside { border-right: none; border-bottom: 1px solid var(--line); }
     .grid2 { grid-template-columns: 1fr; }
     main { padding: 16px; }
@@ -283,7 +286,7 @@ function actionHTML(d) {
   // Hide a finished job's message once a later human decision changed the state.
   const fresh = job && (!d.exists || (job.finished_at || "") >= (d.state.updated_at || ""));
   const jobMsg = fresh && job.status !== "running" && job.message
-    ? `<div class="msg ${job.status === "error" ? "err" : job.status === "blocked" ? "info" : "ok"}">${esc(job.message)}</div>` : "";
+    ? `<div class="msg ${{ error: "err", blocked: "info", quota: "warn" }[job.status] || "ok"}">${esc(job.message)}</div>` : "";
   const noKey = !config.api_key_configured;
   if (running) {
     return `<div class="card action"><h3><span class="spinner"></span>&nbsp; Los agentes están trabajando…</h3>
@@ -293,7 +296,7 @@ function actionHTML(d) {
   if (!d.exists) {
     return `<div class="card action"><h3>Iniciar el run</h3>
       <p>La fábrica correrá <b>Intake → Planner</b> y se detendrá en el primer Human Gate. Nada se implementa sin aprobación humana.</p>
-      <button class="btn primary" ${noKey ? "disabled" : ""} onclick="launch('start')">▶ Iniciar run de ${esc(d.change_id)}</button>${jobMsg}</div>`;
+      <div class="launch"><button class="btn primary" ${noKey ? "disabled" : ""} onclick="launch('start')">▶ Iniciar run de ${esc(d.change_id)}</button>${modelField()}</div>${jobMsg}</div>`;
   }
   const st = d.state.status;
   if (d.gate && !d.gate.decided) return gateFormHTML(d) + jobMsg;
@@ -311,7 +314,7 @@ function actionHTML(d) {
     ? `<p>${esc(d.gate.label)} ya tiene decisión: <b>${esc(d.gate.current_decision)}</b>.</p>` : "";
   return `<div class="card action"><h3>Continuar el run</h3>${decided}
     <p class="muted">La fábrica avanzará hasta el siguiente Human Gate (o hasta terminar).</p>
-    <button class="btn primary" ${noKey ? "disabled" : ""} onclick="launch('resume')">▶ Continuar</button>${jobMsg}</div>`;
+    <div class="launch"><button class="btn primary" ${noKey ? "disabled" : ""} onclick="launch('resume')">▶ Continuar</button>${modelField()}</div>${jobMsg}</div>`;
 }
 
 function gateFormHTML(d) {
@@ -386,8 +389,14 @@ async function submitGate() {
   } catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
 }
 
+let modelChoice = "";
+function modelField() {
+  return `<div class="model"><label class="f">Modelo (opcional)</label>
+    <input value="${esc(modelChoice)}" placeholder="${esc(config.default_model || "")}" oninput="modelChoice=this.value.trim()"
+      title="Vacío = modelo por defecto. Cada modelo tiene su propia cuota en AI Studio."></div>`;
+}
 async function launch(kind) {
-  try { await api(`/api/runs/${selected}/${kind}`, { method: "POST" }); }
+  try { await api(`/api/runs/${selected}/${kind}`, { method: "POST", body: JSON.stringify({ model: modelChoice || null }) }); }
   catch (e) { alert(e.message); }
   await refresh();
 }

@@ -16,7 +16,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from factory_app.orchestrator import FactoryOrchestrator, HumanGateBlockedError  # noqa: E402
+from factory_app.orchestrator import (  # noqa: E402
+    FactoryOrchestrator,
+    HumanGateBlockedError,
+    QuotaExhaustedError,
+)
 from factory_app.state import (  # noqa: E402
     AWAITING_CLARIFICATION,
     AWAITING_FINDING_DECISIONS,
@@ -130,6 +134,13 @@ def main(argv: list[str] | None = None) -> int:
     except HumanGateBlockedError as exc:
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
+    except QuotaExhaustedError as exc:
+        wait = f" Retry in ~{exc.retry_after_seconds // 60} min." if exc.retry_after_seconds else ""
+        print(
+            f"QUOTA: {exc}.{wait} Run is checkpointed; `resume` later or pass --model.",
+            file=sys.stderr,
+        )
+        return 3
 
     _print_summary(state)
     return 0
