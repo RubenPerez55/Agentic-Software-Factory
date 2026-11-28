@@ -1,17 +1,17 @@
 {
   "change_id": "CR-001",
-  "status": "AWAITING_PLAN_APPROVAL",
+  "status": "CODING_RUNNING",
   "branch": "cr/CR-001",
   "created_at": "2026-11-19T22:03:08+00:00",
-  "updated_at": "2026-11-19T22:04:45+00:00",
+  "updated_at": "2026-11-28T23:35:09+00:00",
   "iterations": {
     "verify": 0,
     "review": 0
   },
-  "rate_limit_retries": 3,
+  "rate_limit_retries": 9,
   "human_gates": {
     "clarification": "NOT_REQUIRED",
-    "plan": "PENDING",
+    "plan": "APPROVED",
     "findings": "PENDING",
     "release": "PENDING"
   },
@@ -64,6 +64,44 @@
       "to": "AWAITING_PLAN_APPROVAL",
       "artifact": "03-implementation-plan.md",
       "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
+    },
+    {
+      "at": "2026-11-28T23:07:35+00:00",
+      "actor": "Ruben Perez (Product Owner)",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "04-human-plan-approval.md",
+      "note": "Gate plan recorded as APPROVED: Plan approved"
+    },
+    {
+      "at": "2026-11-28T23:08:29+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "CODING_RUNNING",
+      "artifact": null,
+      "note": "Human Gate 1 APPROVED; starting M2 Coder -> Test Analyst -> Verification"
     }
-  ]
+  ],
+  "human_decisions": [
+    {
+      "change_id": "CR-001",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Ruben Perez",
+      "role": "Product Owner",
+      "reason": "Plan approved",
+      "recorded_at": "2026-11-28T23:07:35+00:00",
+      "artifact": "04-human-plan-approval.md"
+    }
+  ],
+  "base_commit": "a65e52b9a5a163ae50287c752cb99a3f87b1eb15",
+  "model": "gemini-3.8-flash",
+  "quota_exhausted": {
+    "at": "2026-11-28T23:35:09+00:00",
+    "agent": "CoderAgent",
+    "model": "gemini-3.8-flash",
+    "retry_after_seconds": 30289
+  }
 }
