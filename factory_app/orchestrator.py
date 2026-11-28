@@ -18,17 +18,23 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import agents, tools
+from . import agents, evidence, tools
+from .gates import gate_artifact_name
 from .state import (
     AWAITING_CLARIFICATION,
     AWAITING_FINDING_DECISIONS,
     AWAITING_PLAN_APPROVAL,
+    AWAITING_RELEASE_DECISION,
     BLOCKED,
     CODING_RUNNING,
+    CONSOLIDATING_EVIDENCE,
     CREATED,
+    FIXING,
     INTAKE_RUNNING,
     PLANNING_RUNNING,
     REPO_ROOT,
+    REREVIEWING,
+    REVERIFYING,
     REVIEWING,
     TERMINAL_STATES,
     TEST_ANALYSIS_RUNNING,
@@ -284,8 +290,9 @@ def _build_reviewer_prompt(
     repo_root: Path,
     *,
     verification_artifact: str | None = None,
+    previous_round_artifacts: list[str] | None = None,
 ) -> str:
-    """Build strictly independent Reviewer context (NEVER includes coder-report.md)."""
+    """Build strictly independent Reviewer context (NEVER includes coder/fix reports)."""
     folder = run_dir(change_id, repo_root)
     sections = [
         f"Perform an independent read-only code review for `{change_id}`.",
@@ -300,6 +307,8 @@ def _build_reviewer_prompt(
     ]
     verif_name = verification_artifact or "07-verification.txt"
     preloaded.append((f"runs/{change_id}/{verif_name}", folder / verif_name))
+    for name in previous_round_artifacts or []:
+        preloaded.append((f"runs/{change_id}/{name}", folder / name))
 
     for label, path in preloaded:
         content = _read_if_exists(path)
@@ -336,6 +345,82 @@ def _build_security_prompt(
     return "\n\n".join(sections)
 
 
+def _iter_name(base: str, iteration: int) -> str:
+    """`13-re-review.md` for iteration 1, `13-re-review.iter2.md` afterwards."""
+    if iteration <= 1:
+        return base
+    stem, ext = base.rsplit(".", 1)
+    return f"{stem}.iter{iteration}.{ext}"
+
+
+def _preload(sections: list[str], items: list[tuple[str, Path]]) -> None:
+    seen: set[str] = set()
+    for label, path in items:
+        if label in seen:
+            continue
+        seen.add(label)
+        content = _read_if_exists(path)
+        if content is not None:
+            sections.append(f"### File: `{label}`\n```markdown\n{content.strip()}\n```")
+
+
+def _build_fix_prompt(change_id: str, repo_root: Path, state: dict[str, Any]) -> str:
+    """FIX context: only human-authorized findings + their evidence (coder.yaml, FIX mode)."""
+    folder = run_dir(change_id, repo_root)
+    authorized = evidence.authorized_findings(state)
+    sections = [
+        f"FIX MODE for `{change_id}`: fix ONLY the findings authorized by the Human Reviewer "
+        "(decision ACCEPTED or MODIFIED). Do not address REJECTED or DEFERRED findings and do "
+        "not expand scope beyond files in the approved plan.",
+        "Use `read_repo_file`, `search_repo`, `write_coder_file`, and `run_verification`. "
+        "Write your report in the `11-fix-report.md` format.",
+        "### Authorized findings\n```json\n" + json.dumps(authorized, indent=2) + "\n```",
+    ]
+    review_art = state.get("review", {}).get("artifact", "08-review-report.md")
+    sec_art = state.get("security", {}).get("artifact", "09-security-report.md")
+    decisions_art = state.get("findings_artifact", "10-human-review-decisions.md")
+    items = [
+        (f"runs/{change_id}/03-implementation-plan.md", folder / "03-implementation-plan.md"),
+        (f"runs/{change_id}/{decisions_art}", folder / decisions_art),
+        (f"runs/{change_id}/{review_art}", folder / review_art),
+        (f"runs/{change_id}/{sec_art}", folder / sec_art),
+    ]
+    last_verif = state.get("verification", {}).get("artifact")
+    if last_verif:
+        items.append((f"runs/{change_id}/{last_verif}", folder / last_verif))
+    _preload(sections, items)
+    return "\n\n".join(sections)
+
+
+def _build_evidence_prompt(change_id: str, repo_root: Path, state: dict[str, Any]) -> str:
+    """Evidence Agent sees only runs/<CR>/ artifacts plus the deterministic findings table."""
+    folder = run_dir(change_id, repo_root)
+    decisions = evidence.effective_finding_decisions(state)
+    findings = [
+        {**f, "human_decision": decisions.get(str(f["id"]).upper())}
+        for f in evidence.all_findings(state)
+    ]
+    sections = [
+        f"Consolidate the evidence for `{change_id}` into `14-evidence-summary.md`. "
+        "Use ONLY the artifacts below; if something is missing, say so explicitly. "
+        "Do NOT make the release decision.",
+        "### Findings with effective human decisions (deterministic)\n```json\n"
+        + json.dumps(findings, indent=2)
+        + "\n```",
+        "### Verification log\n```json\n"
+        + json.dumps(state.get("verification_log", []), indent=2)
+        + "\n```",
+    ]
+    skip = {"factory-state.json", "factory-run.json", "traceability.md"}
+    items = [
+        (f"runs/{change_id}/{path.name}", path)
+        for path in sorted(folder.iterdir())
+        if path.is_file() and path.name not in skip and not path.name.startswith(("14-", "15-"))
+    ]
+    _preload(sections, items)
+    return "\n\n".join(sections)
+
+
 class FactoryOrchestrator:
     """Runs Change Requests through the deterministic state machine with Human Gates."""
 
@@ -348,6 +433,7 @@ class FactoryOrchestrator:
         security_runner: SecurityRunner | None = None,
         max_retries: int = 3,
         max_verify_iterations: int = 3,
+        max_fix_iterations: int = 3,
         base_backoff_seconds: float = 2.0,
         sleep_fn: Callable[[float], None] = time.sleep,
         model_override: str | None = None,
@@ -358,6 +444,7 @@ class FactoryOrchestrator:
         self.security_runner = security_runner or default_security_runner
         self.max_retries = max_retries
         self.max_verify_iterations = max_verify_iterations
+        self.max_fix_iterations = max_fix_iterations
         self.base_backoff_seconds = base_backoff_seconds
         self.sleep_fn = sleep_fn
         self.model_override = model_override
@@ -498,6 +585,8 @@ class FactoryOrchestrator:
                 repo_root=self.repo_root,
             )
 
+        if not state.get("base_commit"):
+            state["base_commit"] = evidence.git_output(["rev-parse", "HEAD"], self.repo_root)
         plan_text = _read_if_exists(run_dir(cid, self.repo_root) / "03-implementation-plan.md")
         allowed_paths = _extract_plan_files(plan_text or "")
         last_verif = state.get("verification", {}).get("artifact")
@@ -558,6 +647,7 @@ class FactoryOrchestrator:
             "iteration": iteration,
             "artifact": artifact_name,
         }
+        state.setdefault("verification_log", []).append({**state["verification"], "phase": "build"})
         if passed:
             return transition(
                 state,
@@ -590,19 +680,37 @@ class FactoryOrchestrator:
             repo_root=self.repo_root,
         )
 
-    def _run_review_and_security(self, state: dict[str, Any]) -> dict[str, Any]:
+    def _run_review_and_security(
+        self, state: dict[str, Any], *, rereview: bool = False
+    ) -> dict[str, Any]:
         cid = state["change_id"]
+        folder = run_dir(cid, self.repo_root)
         verif_artifact = state.get("verification", {}).get("artifact")
+        fix_round = int(state["iterations"].get("fix", 0))
+        previous = (
+            [
+                state.get("review", {}).get("artifact", "08-review-report.md"),
+                state.get("findings_artifact", "10-human-review-decisions.md"),
+            ]
+            if rereview
+            else None
+        )
 
         # 1. Independent ReviewerAgent in its own fresh ADK session (no Coder context).
         review_prompt = _build_reviewer_prompt(
-            cid, self.repo_root, verification_artifact=verif_artifact
+            cid,
+            self.repo_root,
+            verification_artifact=verif_artifact,
+            previous_round_artifacts=previous,
         )
         review_out, review_sid = self._invoke_with_retry(
             state, agents.reviewer_agent, review_prompt
         )
-        review_artifact = "08-review-report.md"
-        (run_dir(cid, self.repo_root) / review_artifact).write_text(review_out, encoding="utf-8")
+        review_artifact = (
+            _iter_name("13-re-review.md", fix_round) if rereview else "08-review-report.md"
+        )
+        if not rereview:
+            (folder / review_artifact).write_text(review_out, encoding="utf-8")
 
         review_json = extract_json_block(review_out) or {}
         review_findings = review_json.get("findings", [])
@@ -622,14 +730,23 @@ class FactoryOrchestrator:
             "should_fix": should_fix,
             "session_id": review_sid,
             "artifact": review_artifact,
+            "findings": [f for f in review_findings if isinstance(f, dict)],
         }
 
         # 2. Deterministic security scanners + independent SecurityAgent in a separate session.
         scanner_report = self.security_runner(self.repo_root)
         sec_prompt = _build_security_prompt(cid, self.repo_root, scanner_report)
         sec_out, sec_sid = self._invoke_with_retry(state, agents.security_agent, sec_prompt)
-        sec_artifact = "09-security-report.md"
-        (run_dir(cid, self.repo_root) / sec_artifact).write_text(sec_out, encoding="utf-8")
+        sec_artifact = review_artifact if rereview else "09-security-report.md"
+        if rereview:
+            (folder / review_artifact).write_text(
+                f"# Re-review {cid} (fix round {fix_round})\n\n"
+                f"## Reviewer (session `{review_sid}`)\n\n{review_out.strip()}\n\n"
+                f"## Security (session `{sec_sid}`)\n\n{sec_out.strip()}\n",
+                encoding="utf-8",
+            )
+        else:
+            (folder / sec_artifact).write_text(sec_out, encoding="utf-8")
 
         sec_json = extract_json_block(sec_out) or {}
         sec_findings = sec_json.get("findings", [])
@@ -655,25 +772,202 @@ class FactoryOrchestrator:
             "medium": sec_medium,
             "session_id": sec_sid,
             "artifact": sec_artifact,
+            "findings": [f for f in sec_findings if isinstance(f, dict)],
+            "scanners": scanner_report.get("scanners", []),
         }
+        state["iterations"]["review"] = int(state["iterations"].get("review", 0)) + 1
         state["human_gates"]["findings"] = "PENDING"
+        state["finding_decisions"] = {}
+        state["findings_artifact"] = gate_artifact_name("findings", state)
         return transition(
             state,
             AWAITING_FINDING_DECISIONS,
             actor="Reviewer+Security",
             session_id=f"{review_sid},{sec_sid}",
-            artifact=f"{review_artifact},{sec_artifact}",
+            artifact=review_artifact if rereview else f"{review_artifact},{sec_artifact}",
             note=(
-                f"Independent review complete (must_fix={must_fix}, sec_high={sec_high}); "
+                f"Independent {'re-' if rereview else ''}review complete "
+                f"(must_fix={must_fix}, sec_high={sec_high}); "
                 "awaiting Human Gate 2 (Human Reviewer)"
             ),
             repo_root=self.repo_root,
         )
 
+    def _route_after_findings(self, state: dict[str, Any]) -> dict[str, Any]:
+        """Human Gate 2 decided: FIXING if any finding was authorized, else evidence."""
+        decision = state["human_gates"].get("findings")
+        artifact = state.get("findings_artifact", "10-human-review-decisions.md")
+        if evidence.findings_require_fix(state):
+            fix_round = int(state["iterations"].get("fix", 0))
+            if fix_round >= self.max_fix_iterations:
+                return transition(
+                    state,
+                    BLOCKED,
+                    actor="Orchestrator",
+                    artifact=artifact,
+                    note=(
+                        f"Findings still authorized for fix after {fix_round} fix rounds "
+                        "(max_fix_iterations reached); human escalation required"
+                    ),
+                    repo_root=self.repo_root,
+                )
+            return transition(
+                state,
+                FIXING,
+                actor="Orchestrator",
+                artifact=artifact,
+                note=(
+                    f"Human Gate 2 {decision}: "
+                    f"{len(evidence.authorized_findings(state))} finding(s) authorized for fix"
+                ),
+                repo_root=self.repo_root,
+            )
+        return transition(
+            state,
+            CONSOLIDATING_EVIDENCE,
+            actor="Orchestrator",
+            artifact=artifact,
+            note=f"Human Gate 2 {decision}: no findings authorized for fix",
+            repo_root=self.repo_root,
+        )
+
+    def _run_fix(self, state: dict[str, Any]) -> dict[str, Any]:
+        cid = state["change_id"]
+        fix_round = int(state["iterations"].get("fix", 0)) + 1
+        state["iterations"]["fix"] = fix_round
+
+        plan_text = _read_if_exists(run_dir(cid, self.repo_root) / "03-implementation-plan.md")
+        allowed_paths = _extract_plan_files(plan_text or "")
+        prompt = _build_fix_prompt(cid, self.repo_root, state)
+        with tools.scoped_coder_paths(allowed_paths):
+            output, session_id = self._invoke_with_retry(state, agents.coder_agent, prompt)
+
+        artifact_name = _iter_name("11-fix-report.md", fix_round)
+        (run_dir(cid, self.repo_root) / artifact_name).write_text(output, encoding="utf-8")
+        return transition(
+            state,
+            REVERIFYING,
+            actor="CoderAgent",
+            session_id=session_id,
+            artifact=artifact_name,
+            note=f"Fix round {fix_round} complete (authorized findings only)",
+            repo_root=self.repo_root,
+        )
+
+    def _run_reverification(self, state: dict[str, Any]) -> dict[str, Any]:
+        cid = state["change_id"]
+        folder = run_dir(cid, self.repo_root)
+        fix_round = int(state["iterations"].get("fix", 0))
+        iteration = state["iterations"]["verify"] + 1
+        state["iterations"]["verify"] = iteration
+        passed, output, runner_artifact = self.verification_runner(cid, self.repo_root, iteration)
+
+        # Store under the official re-verification name (12-re-verification[.iterN].txt).
+        artifact_name = _iter_name("12-re-verification.txt", fix_round)
+        runner_path = folder / runner_artifact
+        if runner_path.exists() and runner_artifact != artifact_name:
+            runner_path.replace(folder / artifact_name)
+        elif not (folder / artifact_name).exists():
+            (folder / artifact_name).write_text(output, encoding="utf-8")
+
+        # Deterministic scanners also run on re-verification (STATE_MACHINE.md).
+        scanner_report = self.security_runner(self.repo_root)
+        scanners_ok = bool(scanner_report.get("ok", True))
+        passed = passed and scanners_ok
+
+        state["verification"] = {
+            "status": "PASS" if passed else "FAIL",
+            "iteration": iteration,
+            "artifact": artifact_name,
+            "scanners_ok": scanners_ok,
+        }
+        state.setdefault("verification_log", []).append(
+            {**state["verification"], "phase": f"fix-{fix_round}"}
+        )
+        if passed:
+            return transition(
+                state,
+                REREVIEWING,
+                actor="VerificationGate",
+                artifact=artifact_name,
+                note=f"Re-verification PASS after fix round {fix_round}",
+                repo_root=self.repo_root,
+            )
+        if fix_round >= self.max_fix_iterations:
+            return transition(
+                state,
+                BLOCKED,
+                actor="VerificationGate",
+                artifact=artifact_name,
+                note=(
+                    f"Re-verification FAIL after {fix_round} fix rounds "
+                    "(max_fix_iterations reached)"
+                ),
+                repo_root=self.repo_root,
+            )
+        return transition(
+            state,
+            FIXING,
+            actor="VerificationGate",
+            artifact=artifact_name,
+            note=f"Re-verification FAIL after fix round {fix_round}; returning to Coder",
+            repo_root=self.repo_root,
+        )
+
+    def _run_evidence(self, state: dict[str, Any]) -> dict[str, Any]:
+        cid = state["change_id"]
+        folder = run_dir(cid, self.repo_root)
+
+        missing = evidence.missing_required_artifacts(state, self.repo_root)
+        if missing:
+            evidence.write_factory_run(state, self.repo_root)
+            return transition(
+                state,
+                BLOCKED,
+                actor="Orchestrator",
+                note=f"Evidence incomplete; missing required artifacts: {missing}",
+                repo_root=self.repo_root,
+            )
+
+        prompt = _build_evidence_prompt(cid, self.repo_root, state)
+        output, session_id = self._invoke_with_retry(state, agents.evidence_agent, prompt)
+        summary_name = "14-evidence-summary.md"
+        (folder / summary_name).write_text(output, encoding="utf-8")
+
+        parsed = extract_json_block(output) or {}
+        rows = parsed.get("traceability") if isinstance(parsed.get("traceability"), list) else None
+        (folder / "traceability.md").write_text(
+            evidence.render_traceability(state, rows), encoding="utf-8"
+        )
+        state["evidence"] = {
+            "session_id": session_id,
+            "artifact": summary_name,
+            "recommendation": str(parsed.get("recommendation", "UNSPECIFIED")).upper(),
+            "llm_traceability": bool(rows),
+        }
+        state["human_gates"]["release"] = "PENDING"
+        transition(
+            state,
+            AWAITING_RELEASE_DECISION,
+            actor="EvidenceAgent",
+            session_id=session_id,
+            artifact=f"{summary_name},traceability.md,factory-run.json",
+            note=(
+                f"Evidence consolidated (recommendation={state['evidence']['recommendation']}); "
+                "awaiting Human Gate 3 (Release Manager)"
+            ),
+            repo_root=self.repo_root,
+        )
+        evidence.write_factory_run(state, self.repo_root)
+        return state
+
     def run(self, change_id: str) -> dict[str, Any]:
         """Start (or continue from CREATED) a run until the next Human Gate."""
         cid = normalize_change_id(change_id)
-        init_run(cid, repo_root=self.repo_root, exist_ok=True)
+        state = init_run(cid, repo_root=self.repo_root, exist_ok=True)
+        if not state.get("model"):
+            state["model"] = self.model_override or agents.GEMINI_MODEL
+            save_state(state, self.repo_root)
         return self.resume(cid)
 
     def resume(self, change_id: str) -> dict[str, Any]:
@@ -728,14 +1022,42 @@ class FactoryOrchestrator:
         if state["status"] == REVIEWING:
             state = self._run_review_and_security(state)
 
+        while state["status"] in {
+            AWAITING_FINDING_DECISIONS,
+            FIXING,
+            REVERIFYING,
+            REREVIEWING,
+        }:
+            if state["status"] == AWAITING_FINDING_DECISIONS:
+                if state["human_gates"].get("findings") in {None, "PENDING"}:
+                    if initial_status == AWAITING_FINDING_DECISIONS:
+                        raise HumanGateBlockedError(
+                            f"{cid} is blocked at Human Gate 2 (AWAITING_FINDING_DECISIONS). "
+                            "Human Reviewer must record decisions with "
+                            "`scripts/approve_gate.py`."
+                        )
+                    return state
+                state = self._route_after_findings(state)
+            elif state["status"] == FIXING:
+                state = self._run_fix(state)
+            elif state["status"] == REVERIFYING:
+                state = self._run_reverification(state)
+            elif state["status"] == REREVIEWING:
+                state = self._run_review_and_security(state, rereview=True)
+                # A fresh Gate 2 round always needs a new human decision.
+                return state
+
+        if state["status"] == CONSOLIDATING_EVIDENCE:
+            state = self._run_evidence(state)
+            return state
+
         if (
-            state["status"] == AWAITING_FINDING_DECISIONS
-            and initial_status == AWAITING_FINDING_DECISIONS
-            and state["human_gates"].get("findings") == "PENDING"
+            state["status"] == AWAITING_RELEASE_DECISION
+            and state["human_gates"].get("release") == "PENDING"
         ):
             raise HumanGateBlockedError(
-                f"{cid} is blocked at Human Gate 2 (AWAITING_FINDING_DECISIONS). "
-                "Human Reviewer must record decisions with `scripts/approve_gate.py`."
+                f"{cid} is blocked at Human Gate 3 (AWAITING_RELEASE_DECISION). "
+                "Release Manager must record a decision with `scripts/approve_gate.py`."
             )
 
         return state

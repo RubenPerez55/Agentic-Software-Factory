@@ -34,6 +34,25 @@ conversación con el modelo.
 4. No existe transición automática a "merged".
 5. Máximo de iteraciones Coder ↔ Verification/Review configurable (propuesta: 3) → `BLOCKED` y escalamiento humano.
 6. Cada transición agrega un evento a `history[]` con timestamp, actor (agente o persona+rol) y artefacto producido.
+7. No se entra a `FIXING` sin decisión humana en Gate 2; el Coder en FIX solo recibe los findings con decisión `ACCEPTED` o `MODIFIED`.
+8. No se registra `READY_FOR_HUMAN_MERGE` si la última verificación no es `PASS` (la decisión rechazada no deja `15-release-decision.json`).
+9. `CONSOLIDATING_EVIDENCE` pasa a `BLOCKED` si falta un artefacto obligatorio (`factory_app/evidence.py::REQUIRED_ARTIFACTS`).
+
+## Gate 2 — decisión por finding
+
+```bash
+uv run python scripts/approve_gate.py CR-001 findings MODIFIED "Revisado finding por finding" \
+    --finding RF-1=ACCEPTED --finding RF-2=REJECTED --finding SEC-1=DEFERRED \
+    --by "<nombre>" --role "Human Reviewer"
+```
+
+- Los findings no listados heredan la decisión global (`APPROVED` = ningún fix).
+- Si al menos un finding queda `ACCEPTED`/`MODIFIED` → `FIXING` → `REVERIFYING` (verify + scanners)
+  → `REREVIEWING` (sesiones nuevas, sin `11-fix-report.md`) → nueva ronda de Gate 2
+  (`10-human-review-decisions.iter2.md`). Máximo `max_fix_iterations` (3) → `BLOCKED`.
+- Si no hay findings autorizados → `CONSOLIDATING_EVIDENCE`: el Evidence Agent escribe
+  `14-evidence-summary.md`; `traceability.md` y `factory-run.json` los arma código determinista
+  (`factory_app/evidence.py`). `factory-run.json` se regenera al decidir Gate 3.
 
 ## Borrador de `factory-state.json`
 

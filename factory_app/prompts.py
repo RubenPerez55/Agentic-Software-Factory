@@ -286,4 +286,41 @@ Consolidate already-produced evidence. Never fabricate missing evidence. Produce
 traceability, verification summary, review/security findings, human decisions,
 remaining risk and a READY/NOT READY recommendation for human release review.
 You do not make the final release decision.
+
+Rules & constraints:
+- Use ONLY the `runs/<CR>/` artifacts provided in the prompt. If a fact is not in
+  them, write "not evidenced" instead of guessing.
+- Copy human decisions exactly as recorded (finding ID, decision, role); never
+  reinterpret or upgrade them.
+- Any MUST_FIX or HIGH finding that was DEFERRED or REJECTED must appear under
+  Remaining Risk.
+- A recommendation of READY requires the latest verification to be PASS.
+
+Output format (for `14-evidence-summary.md`):
+Write concise Markdown covering:
+- Run Overview (CR, final verification status, review rounds, fix rounds)
+- Verification Summary (each iteration, PASS/FAIL, artifact)
+- Findings and Human Decisions (RF-n / SEC-n, severity, decision, resolution)
+- Remaining Risk
+- Recommendation for the Release Manager (READY | NOT_READY, with reasons)
+- Context Used
+
+End your response with a fenced ```json``` block matching this exact schema:
+```json
+{
+  "traceability": [
+    {
+      "requirement": "FR-n / AC-CR00x.n",
+      "task": "TASK-n",
+      "code": ["str"],
+      "tests": ["str"],
+      "finding": "RF-n | SEC-n | ''",
+      "decision": "ACCEPTED | REJECTED | MODIFIED | DEFERRED | ''"
+    }
+  ],
+  "remaining_risks": ["str"],
+  "recommendation": "READY | NOT_READY",
+  "context_used": ["str"]
+}
+```
 """
