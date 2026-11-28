@@ -186,6 +186,12 @@ def test_m4_fix_loop_only_authorized_findings_then_rereview(tmp_path: Path):
     assert run["metrics"]["coder_review_iterations"] == 1
     assert [v["phase"] for v in run["verification"]] == ["build", "fix-1"]
 
+    # Round-1 decisions survive the clean re-review (DEFERRED stays visible as risk).
+    ledger = {(f["round"], f["id"]): f["human_decision"] for f in run["findings"]}
+    assert ledger == {(1, "RF-1"): "ACCEPTED", (1, "RF-2"): "REJECTED", (1, "SEC-1"): "DEFERRED"}
+    trace = (folder / "traceability.md").read_text(encoding="utf-8")
+    assert "| 1 | SEC-1 | Security | HIGH | campusflow/service.py | DEFERRED |" in trace
+
 
 def test_m4_deferred_findings_skip_fix_and_appear_in_traceability(tmp_path: Path):
     ws = _make_workspace(tmp_path)
@@ -196,7 +202,7 @@ def test_m4_deferred_findings_skip_fix_and_appear_in_traceability(tmp_path: Path
     assert state["status"] == AWAITING_RELEASE_DECISION
     assert state["iterations"]["fix"] == 0
     trace = (ws / "runs" / "CR-001" / "traceability.md").read_text(encoding="utf-8")
-    assert "| RF-1 | Reviewer | MUST_FIX | campusflow/service.py | DEFERRED |" in trace
+    assert "| 1 | RF-1 | Reviewer | MUST_FIX | campusflow/service.py | DEFERRED |" in trace
 
     state, _ = record_gate_decision(
         "CR-001", "release", "NOT_READY", "MUST_FIX deferred", by="Javier Ortiz",

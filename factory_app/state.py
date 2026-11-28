@@ -162,7 +162,10 @@ def save_state(state: dict[str, Any], repo_root: Path = REPO_ROOT) -> Path:
     state["updated_at"] = utc_now()
     s_path = state_path(state["change_id"], repo_root)
     s_path.parent.mkdir(parents=True, exist_ok=True)
-    s_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    # Atomic replace: the console reads this file while a background run writes it.
+    tmp = s_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
+    tmp.replace(s_path)
     return s_path
 
 

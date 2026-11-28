@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .evidence import ledger_entries_for_round
 from .state import (
     AWAITING_CLARIFICATION,
     AWAITING_FINDING_DECISIONS,
@@ -218,6 +219,8 @@ def record_gate_decision(
     state.setdefault("human_decisions", []).append({**record, "artifact": artifact_name})
     if gate_key == "findings":
         state["finding_decisions"] = per_finding
+        # Freeze this round's findings + decisions so later re-reviews cannot erase them.
+        state.setdefault("finding_ledger", []).extend(ledger_entries_for_round(state))
 
     if gate_key in {"clarification", "plan"} and dec == "REJECTED":
         transition(
