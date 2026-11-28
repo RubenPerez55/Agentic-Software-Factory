@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Console</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #677085; --line: #e3e6ec;
+    --accent: #3b5bdb; --accent-soft: #e8edff; --ok: #2b8a3e; --ok-soft: #e6f4ea;
+    --warn: #b35c00; --warn-soft: #fff1e0; --err: #c92a2a; --err-soft: #fdeaea;
+    --gate: #7048e8; --gate-soft: #f0ebff; --code: #f1f3f6;
+    --radius: 10px; --shadow: 0 1px 2px rgba(20,30,50,.06), 0 2px 8px rgba(20,30,50,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1a1e26; --text: #e6e9ef; --muted: #98a0b3; --line: #2a303b;
+      --accent: #748ffc; --accent-soft: #232b45; --ok: #69db7c; --ok-soft: #1c2f22;
+      --warn: #ffa94d; --warn-soft: #33281a; --err: #ff8787; --err-soft: #3a1f22;
+      --gate: #b197fc; --gate-soft: #2a2342; --code: #222731; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  a { color: var(--accent); }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header.top { display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+    background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header.top h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  header.top .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: var(--code); color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.err { background: var(--err-soft); color: var(--err); }
+  .pill.gate { background: var(--gate-soft); color: var(--gate); }
+  .pill.run { background: var(--accent-soft); color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: calc(100vh - 53px); }
+  aside { border-right: 1px solid var(--line); background: var(--panel); padding: 14px 10px; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    margin: 4px 10px 10px; }
+  .cr { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: none;
+    color: inherit; padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; font: inherit; }
+  .cr:hover { background: var(--bg); }
+  .cr.active { background: var(--accent-soft); border-color: var(--accent); }
+  .cr .id { font-weight: 650; font-size: 13px; }
+  .cr .title { color: var(--muted); font-size: 13px; margin: 1px 0 6px; }
+  main { padding: 20px 24px 60px; max-width: 1200px; width: 100%; }
+  .empty { color: var(--muted); padding: 60px 0; text-align: center; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 650; }
+  .run-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .run-head h2 { margin: 0; font-size: 20px; }
+  .run-head .meta { color: var(--muted); font-size: 13px; }
+  /* pipeline */
+  .pipeline { display: flex; gap: 0; overflow-x: auto; padding: 4px 0 6px; }
+  .stage { flex: 1 0 92px; text-align: center; position: relative; padding: 0 4px; }
+  .stage::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px;
+    background: var(--line); z-index: 0; }
+  .stage:first-child::before { display: none; }
+  .stage.visited::before, .stage.current::before { background: var(--accent); }
+  .dot { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 6px; display: grid; place-items: center;
+    background: var(--panel); border: 2px solid var(--line); position: relative; z-index: 1;
+    font-size: 12px; font-weight: 700; color: var(--muted); }
+  .stage.gate .dot { border-radius: 7px; }
+  .stage.visited .dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .stage.current .dot { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .stage.current.gate .dot { border-color: var(--gate); color: var(--gate); box-shadow: 0 0 0 4px var(--gate-soft); }
+  .stage.current.blocked .dot { border-color: var(--err); color: var(--err); box-shadow: 0 0 0 4px var(--err-soft); }
+  .stage.current.final .dot { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: none; }
+  .stage.skipped { opacity: .45; }
+  .stage .lbl { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+  .stage.current .lbl { color: var(--text); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  /* action panel */
+  .action { border-left: 4px solid var(--accent); }
+  .action.gate { border-left-color: var(--gate); }
+  .action.ok { border-left-color: var(--ok); }
+  .action.err { border-left-color: var(--err); }
+  .action p { margin: 0 0 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--text); padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .choice { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: var(--panel);
+    text-align: left; font: inherit; color: inherit; }
+  .choice b { display: block; font-size: 13px; }
+  .choice span { color: var(--muted); font-size: 12.5px; }
+  .choice.sel { border-color: var(--gate); background: var(--gate-soft); }
+  label.f { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 80px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .msg { padding: 9px 12px; border-radius: 8px; margin-top: 12px; font-size: 13px; }
+  .msg.err { background: var(--err-soft); color: var(--err); }
+  .msg.ok { background: var(--ok-soft); color: var(--ok); }
+  .msg.info { background: var(--accent-soft); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td select { padding: 4px 6px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .art { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 7px 8px;
+    border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+  .art:hover { background: var(--bg); }
+  .art code { font-size: 12.5px; }
+  .hist { max-height: 340px; overflow: auto; }
+  .hist td:first-child { white-space: nowrap; color: var(--muted); }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--accent-soft); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: -3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* viewer */
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(980px, 94vw);
+    max-height: 88vh; background: var(--panel); color: var(--text); }
+  dialog::backdrop { background: rgba(10,14,22,.45); }
+  .dlg-head { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: var(--panel); }
+  .dlg-head .spacer { flex: 1; }
+  .doc { padding: 6px 22px 22px; overflow: auto; max-height: calc(88vh - 54px); }
+  .doc pre { background: var(--code); padding: 12px; border-radius: 8px; overflow: auto; font-size: 12.5px; }
+  .doc code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .doc pre code { background: none; padding: 0; }
+  .doc h1 { font-size: 19px; } .doc h2 { font-size: 16px; } .doc h3 { font-size: 14px; }
+  .muted { color: var(--muted); }
+  .warnbar { background: var(--warn-soft); color: var(--warn); padding: 8px 20px; font-size: 13px; }
+  @media (max-width: 1150px) { .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--line); }
+    .grid2 { grid-template-columns: 1fr; }
+    main { padding: 16px; }
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Agentic Software Factory</h1>
+  <span class="sub">Consola de runs · CampusFlow</span>
+  <span class="spacer"></span>
+  <span id="keyPill" class="pill">…</span>
+</header>
+<div id="keyWarn" class="warnbar" hidden>
+  No hay <code>GOOGLE_API_KEY</code> en <code>.env</code>: los agentes no podrán llamar a Gemini.
+  Puedes revisar runs y registrar decisiones, pero no iniciar ni continuar pasos de agentes.
+</div>
+<div class="layout">
+  <aside>
+    <h2>Change Requests</h2>
+    <div id="crList"></div>
+  </aside>
+  <main id="main"><div class="empty">Selecciona un Change Request a la izquierda.</div></main>
+</div>
+
+<dialog id="viewer">
+  <div class="dlg-head"><strong id="viewerTitle"></strong><span class="spacer"></span>
+    <button class="btn" onclick="document.getElementById('viewer').close()">Cerrar</button></div>
+  <div class="doc" id="viewerBody"></div>
+</dialog>
+
+<script>
+const STAGES = [
+  { label: "Intake", states: ["CREATED", "INTAKE_RUNNING"] },
+  { label: "Gate 0 · Aclaración", states: ["AWAITING_CLARIFICATION"], gate: true, optional: true },
+  { label: "Planner", states: ["PLANNING_RUNNING"] },
+  { label: "Gate 1 · Plan", states: ["AWAITING_PLAN_APPROVAL"], gate: true },
+  { label: "Coder + Tests", states: ["CODING_RUNNING", "TEST_ANALYSIS_RUNNING"] },
+  { label: "Verificación", states: ["VERIFYING"] },
+  { label: "Review + Security", states: ["REVIEWING"] },
+  { label: "Gate 2 · Findings", states: ["AWAITING_FINDING_DECISIONS"], gate: true },
+  { label: "Fix loop", states: ["FIXING", "REVERIFYING", "REREVIEWING"], optional: true },
+  { label: "Evidencia", states: ["CONSOLIDATING_EVIDENCE"] },
+  { label: "Gate 3 · Release", states: ["AWAITING_RELEASE_DECISION"], gate: true },
+  { label: "Resultado", states: ["READY_FOR_HUMAN_MERGE", "NOT_READY", "REJECTED"], final: true },
+];
+const STATUS_LABEL = {
+  CREATED: "Creado", INTAKE_RUNNING: "Intake en curso", AWAITING_CLARIFICATION: "Esperando aclaración",
+  PLANNING_RUNNING: "Planeando", AWAITING_PLAN_APPROVAL: "Esperando aprobación del plan",
+  CODING_RUNNING: "Implementando", TEST_ANALYSIS_RUNNING: "Analizando tests", VERIFYING: "Verificando",
+  REVIEWING: "En revisión", AWAITING_FINDING_DECISIONS: "Esperando decisión de findings",
+  FIXING: "Corrigiendo findings", REVERIFYING: "Re-verificando", REREVIEWING: "Re-revisando",
+  CONSOLIDATING_EVIDENCE: "Consolidando evidencia", AWAITING_RELEASE_DECISION: "Esperando decisión de release",
+  READY_FOR_HUMAN_MERGE: "Listo para merge humano", NOT_READY: "No listo", REJECTED: "Rechazado", BLOCKED: "Bloqueado",
+};
+const DECISION_HELP = {
+  clarification: { APPROVED: "Doy la aclaración; Intake vuelve a correr con ella.", REJECTED: "Se rechaza el Change Request." },
+  plan: { APPROVED: "Aprobar el plan e implementar.", MODIFIED: "Pedir cambios: el Planner rehace el plan.", REJECTED: "Rechazar el Change Request." },
+  findings: { APPROVED: "Sin correcciones: pasar a evidencia.", ACCEPTED: "Corregir todos los findings.",
+    MODIFIED: "Decidir finding por finding (tabla abajo).", REJECTED: "Los findings no aplican (falsos positivos).",
+    DEFERRED: "Diferir los findings (quedan como riesgo)." },
+  release: { READY_FOR_HUMAN_MERGE: "La evidencia respalda el cambio. Un humano hará el merge.", NOT_READY: "Falta evidencia o hay riesgo sin resolver." },
+};
+const REASON_LABEL = { clarification: "Aclaración para el Intake Agent", plan: "Justificación / cambios solicitados",
+  findings: "Justificación de la revisión", release: "Justificación con base en la evidencia" };
+const HIDDEN_DECISIONS = { release: ["APPROVED", "REJECTED"] };
+const DECISION_ORDER = ["READY_FOR_HUMAN_MERGE", "APPROVED", "MODIFIED", "ACCEPTED", "DEFERRED", "NOT_READY", "REJECTED"];
+function setFinding(id, value) {
+  const draft = gateDraft.findings;
+  draft.findings[id] = value;
+  // Choosing per-finding decisions implies the overall MODIFIED decision.
+  if (value && !draft.decision) { draft.decision = "MODIFIED"; render(); }
+}
+
+let config = { team: [] }, selected = null, detail = null, pollTimer = null, gateDraft = {};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+function statusPill(status, job, waiting) {
+  if (job && job.status === "running") return `<span class="pill run"><span class="spinner"></span>Ejecutando</span>`;
+  if (!status) return `<span class="pill">Sin iniciar</span>`;
+  let cls = "";
+  if (status === "READY_FOR_HUMAN_MERGE") cls = "ok";
+  else if (["BLOCKED", "REJECTED", "NOT_READY"].includes(status)) cls = "err";
+  else if (status.startsWith("AWAITING")) cls = waiting === false ? "warn" : "gate";
+  else cls = "run";
+  return `<span class="pill ${cls}">${esc(STATUS_LABEL[status] || status)}</span>`;
+}
+
+async function loadList() {
+  const items = await api("/api/change-requests");
+  $("#crList").innerHTML = items.map((cr) => `
+    <button class="cr ${cr.id === selected ? "active" : ""}" onclick="selectCR('${cr.id}')">
+      <div class="id">${esc(cr.id)}</div><div class="title">${esc(cr.title)}</div>
+      ${statusPill(cr.status, cr.job, cr.waiting_human)}
+    </button>`).join("");
+}
+
+async function selectCR(id) {
+  if (selected !== id) gateDraft = {};
+  selected = id;
+  await refresh();
+}
+
+async function refresh() {
+  if (!selected) return;
+  detail = await api(`/api/runs/${selected}`);
+  render();
+  loadList();
+  clearTimeout(pollTimer);
+  if (detail.job && detail.job.status === "running") pollTimer = setTimeout(refresh, 2000);
+}
+
+function pipelineHTML(d) {
+  const status = d.exists ? d.state.status : null;
+  const visitedStates = new Set((d.history || []).map((h) => h.to));
+  let currentIdx = STAGES.findIndex((s) => s.states.includes(status));
+  if (status === "BLOCKED") {
+    const prev = [...(d.history || [])].reverse().find((h) => h.to === "BLOCKED");
+    currentIdx = STAGES.findIndex((s) => prev && s.states.includes(prev.from));
+  }
+  return `<div class="pipeline">${STAGES.map((s, i) => {
+    const visited = s.states.some((x) => visitedStates.has(x));
+    const cls = ["stage"];
+    if (s.gate) cls.push("gate");
+    if (i === currentIdx) {
+      cls.push("current");
+      if (status === "BLOCKED" || status === "REJECTED" || status === "NOT_READY") cls.push("blocked");
+      if (status === "READY_FOR_HUMAN_MERGE") cls.push("final");
+    } else if (visited && (currentIdx === -1 || i < currentIdx)) cls.push("visited");
+    else if (s.optional && currentIdx > i) cls.push("skipped");
+    const mark = cls.includes("visited") ? "✓" : (s.gate ? "G" : i + 1);
+    return `<div class="${cls.join(" ")}"><div class="dot">${mark}</div><div class="lbl">${esc(s.label)}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function actionHTML(d) {
+  const job = d.job;
+  const running = job && job.status === "running";
+  // Hide a finished job's message once a later human decision changed the state.
+  const fresh = job && (!d.exists || (job.finished_at || "") >= (d.state.updated_at || ""));
+  const jobMsg = fresh && job.status !== "running" && job.message
+    ? `<div class="msg ${job.status === "error" ? "err" : job.status === "blocked" ? "info" : "ok"}">${esc(job.message)}</div>` : "";
+  const noKey = !config.api_key_configured;
+  if (running) {
+    return `<div class="card action"><h3><span class="spinner"></span>&nbsp; Los agentes están trabajando…</h3>
+      <p class="muted">Acción: <b>${esc(job.action)}</b> · iniciada ${esc(job.started_at)}. Cada paso con Gemini puede tardar
+      uno o varios minutos; la página se actualiza sola.</p></div>`;
+  }
+  if (!d.exists) {
+    return `<div class="card action"><h3>Iniciar el run</h3>
+      <p>La fábrica correrá <b>Intake → Planner</b> y se detendrá en el primer Human Gate. Nada se implementa sin aprobación humana.</p>
+      <button class="btn primary" ${noKey ? "disabled" : ""} onclick="launch('start')">▶ Iniciar run de ${esc(d.change_id)}</button>${jobMsg}</div>`;
+  }
+  const st = d.state.status;
+  if (d.gate && !d.gate.decided) return gateFormHTML(d) + jobMsg;
+  if (st === "READY_FOR_HUMAN_MERGE") {
+    return `<div class="card action ok"><h3>✅ Listo para merge humano</h3>
+      <p>El Release Manager aprobó con base en la evidencia. <b>La fábrica nunca hace merge</b>: el merge del branch
+      <code>${esc(d.state.branch)}</code> lo hace una persona.</p>${jobMsg}</div>`;
+  }
+  if (["NOT_READY", "REJECTED", "BLOCKED"].includes(st)) {
+    const last = (d.history || []).at(-1) || {};
+    return `<div class="card action err"><h3>${esc(STATUS_LABEL[st])}</h3><p>${esc(last.note || "")}</p>
+      <p class="muted">Estado terminal: se requiere intervención humana fuera de la fábrica.</p>${jobMsg}</div>`;
+  }
+  const decided = d.gate && d.gate.decided
+    ? `<p>${esc(d.gate.label)} ya tiene decisión: <b>${esc(d.gate.current_decision)}</b>.</p>` : "";
+  return `<div class="card action"><h3>Continuar el run</h3>${decided}
+    <p class="muted">La fábrica avanzará hasta el siguiente Human Gate (o hasta terminar).</p>
+    <button class="btn primary" ${noKey ? "disabled" : ""} onclick="launch('resume')">▶ Continuar</button>${jobMsg}</div>`;
+}
+
+function gateFormHTML(d) {
+  const g = d.gate;
+  const draft = gateDraft[g.gate] || (gateDraft[g.gate] = { decision: "", reason: "", by: "", role: g.allowed_roles.length === 1 ? g.allowed_roles[0] : "", findings: {} });
+  const decisions = g.valid_decisions.filter((x) => !(HIDDEN_DECISIONS[g.gate] || []).includes(x))
+    .sort((a, b) => DECISION_ORDER.indexOf(a) - DECISION_ORDER.indexOf(b));
+  const help = DECISION_HELP[g.gate] || {};
+  let extra = "";
+  if (g.gate === "findings") {
+    extra = g.findings.length ? `<label class="f">Findings (${g.findings.length}) — decisión por finding; vacío = hereda la decisión global</label>
+      <table><thead><tr><th>ID</th><th>Severidad</th><th>Detalle</th><th>Decisión</th></tr></thead><tbody>
+      ${g.findings.map((f) => `<tr><td><b>${esc(f.id)}</b><div class="muted">${esc(f.source)}</div></td>
+        <td>${severityPill(f.severity)}</td>
+        <td><code>${esc(f.file)}</code><div>${esc(f.evidence)}</div><div class="muted">→ ${esc(f.recommendation)}</div></td>
+        <td><select onchange="setFinding('${esc(f.id)}', this.value)">
+          <option value="">— hereda —</option>
+          ${g.finding_decisions.map((x) => `<option ${draft.findings[f.id] === x ? "selected" : ""}>${x}</option>`).join("")}
+        </select></td></tr>`).join("")}</tbody></table><br>`
+      : `<div class="msg ok" style="margin:0 0 12px">El Reviewer y Security no reportaron findings en esta ronda.</div>`;
+  }
+  if (g.gate === "release") {
+    const ev = g.evidence || {}, v = g.verification || {};
+    extra = `<dl class="kv" style="margin-bottom:14px">
+      <dt>Última verificación</dt><dd>${severityPill(v.status === "PASS" ? "PASS" : v.status || "—")}</dd>
+      <dt>Recomendación del Evidence Agent</dt><dd><b>${esc(ev.recommendation || "—")}</b> <span class="muted">(no es la decisión)</span></dd>
+      <dt>Evidencia</dt><dd><a href="#" onclick="openArtifact('14-evidence-summary.md');return false">14-evidence-summary.md</a> ·
+        <a href="#" onclick="openArtifact('traceability.md');return false">traceability.md</a> ·
+        <a href="#" onclick="openArtifact('factory-run.json');return false">factory-run.json</a></dd></dl>`;
+  }
+  return `<div class="card action gate"><h3>🛑 ${esc(g.label)}</h3>
+    <p class="muted">La fábrica está detenida. Solo puede decidir: <b>${g.allowed_roles.map(esc).join(", ")}</b>.
+    La decisión queda firmada en <code>${esc(g.artifact)}</code>.</p>
+    ${extra}
+    <label class="f">Decisión</label>
+    <div class="choices">${decisions.map((x) => `<button type="button" class="choice ${draft.decision === x ? "sel" : ""}" onclick="pickDecision('${x}')">
+      <b>${esc(x)}</b><span>${esc(help[x] || "")}</span></button>`).join("")}</div>
+    <label class="f">${esc(REASON_LABEL[g.gate])}</label>
+    <textarea id="gReason" oninput="gateDraft['${g.gate}'].reason=this.value" placeholder="Obligatorio">${esc(draft.reason)}</textarea>
+    <div class="row" style="margin-top:12px">
+      <div><label class="f">Tu nombre</label>
+        <input id="gBy" list="team" value="${esc(draft.by)}" oninput="gateDraft['${g.gate}'].by=this.value" placeholder="Nombre completo">
+        <datalist id="team">${config.team.map((t) => `<option value="${esc(t)}">`).join("")}</datalist></div>
+      <div><label class="f">Rol humano</label>
+        <select id="gRole" onchange="gateDraft['${g.gate}'].role=this.value"><option value="">Selecciona…</option>
+          ${g.allowed_roles.map((r) => `<option ${draft.role === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></div>
+    </div>
+    <button class="btn primary" onclick="submitGate()">Firmar decisión</button>
+    <div id="gateMsg"></div></div>`;
+}
+
+function severityPill(sev) {
+  const s = String(sev || "").toUpperCase();
+  const cls = ["MUST_FIX", "HIGH", "FAIL"].includes(s) ? "err" : ["SHOULD_FIX", "MEDIUM"].includes(s) ? "warn" : s === "PASS" ? "ok" : "";
+  return `<span class="pill ${cls}">${esc(s || "—")}</span>`;
+}
+
+function pickDecision(x) { gateDraft[detail.gate.gate].decision = x; render(); }
+
+async function submitGate() {
+  const g = detail.gate, draft = gateDraft[g.gate];
+  const out = $("#gateMsg");
+  if (!draft.decision) { out.innerHTML = `<div class="msg err">Elige una decisión.</div>`; return; }
+  const body = { decision: draft.decision, reason: draft.reason, by: draft.by, role: draft.role,
+    finding_decisions: Object.fromEntries(Object.entries(draft.findings || {}).filter(([, v]) => v)) };
+  try {
+    const r = await api(`/api/runs/${selected}/gates/${g.gate}`, { method: "POST", body: JSON.stringify(body) });
+    delete gateDraft[g.gate];
+    await refresh();
+    const msg = $("#flash");
+    if (msg) msg.innerHTML = `<div class="msg ok">Decisión registrada en <code>${esc(r.artifact)}</code>.</div>`;
+  } catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+}
+
+async function launch(kind) {
+  try { await api(`/api/runs/${selected}/${kind}`, { method: "POST" }); }
+  catch (e) { alert(e.message); }
+  await refresh();
+}
+
+function detailsHTML(d) {
+  if (!d.exists) return "";
+  const s = d.state, it = s.iterations || {};
+  return `<div class="card"><h3>Estado</h3><dl class="kv">
+    <dt>Estado</dt><dd>${statusPill(s.status, d.job, d.gate ? !d.gate.decided : null)}</dd>
+    <dt>Branch</dt><dd><code>${esc(s.branch)}</code></dd>
+    <dt>Verificación</dt><dd>${severityPill(s.verification?.status === "NOT_RUN" ? "" : s.verification?.status)}</dd>
+    <dt>Review</dt><dd>${s.review?.status && s.review.status !== "NOT_RUN" ? `must_fix ${s.review.must_fix} · should_fix ${s.review.should_fix}` : "—"}</dd>
+    <dt>Security</dt><dd>${s.security?.status && s.security.status !== "NOT_RUN" ? `high ${s.security.high} · medium ${s.security.medium}` : "—"}</dd>
+    <dt>Iteraciones</dt><dd>verify ${it.verify ?? 0} · review ${it.review ?? 0} · fix ${it.fix ?? 0}</dd>
+    <dt>Reintentos 429</dt><dd>${s.rate_limit_retries ?? 0}</dd>
+    <dt>Gates</dt><dd>${Object.entries(s.human_gates || {}).map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join("<br>")}</dd>
+  </dl></div>
+  <div class="card"><h3>Artefactos (${d.artifacts.length})</h3>
+    ${d.artifacts.map((a) => `<button class="art" onclick="openArtifact('${esc(a)}')"><code>${esc(a)}</code><span class="muted">ver</span></button>`).join("")}
+  </div>`;
+}
+
+function historyHTML(d) {
+  if (!d.exists) return "";
+  return `<div class="card"><h3>Historial</h3><div class="hist"><table>
+    <thead><tr><th>Hora (UTC)</th><th>Transición</th><th>Actor</th><th>Nota</th></tr></thead><tbody>
+    ${[...d.history].reverse().map((h) => `<tr><td>${esc((h.at || "").replace("T", " ").replace("+00:00", ""))}</td>
+      <td>${h.from ? esc(h.from) + " → " : ""}<b>${esc(h.to)}</b></td><td>${esc(h.actor)}</td>
+      <td>${esc(h.note)}${h.artifact ? `<div class="muted">${esc(h.artifact)}</div>` : ""}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+
+async function render() {
+  const d = detail;
+  const cr = (await api("/api/change-requests")).find((c) => c.id === d.change_id) || {};
+  $("#main").innerHTML = `
+    <div class="run-head"><div><h2>${esc(d.change_id)} — ${esc(cr.title || "")}</h2>
+      <div class="meta">${d.exists ? `Actualizado ${esc(d.state.updated_at)} · modelo ${esc(d.state.model || "—")}` : "Run no iniciado"}</div></div>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn" onclick="openCR()">Ver Change Request</button>
+      <button class="btn" onclick="refresh()">↻ Actualizar</button></div>
+    <div class="card">${pipelineHTML(d)}</div>
+    <div id="flash"></div>
+    <div class="grid2"><div>${actionHTML(d)}${historyHTML(d)}</div><div>${detailsHTML(d)}</div></div>`;
+}
+
+async function openArtifact(name) {
+  const r = await api(`/api/runs/${selected}/artifacts/${encodeURIComponent(name)}`);
+  showDoc(name, name.endsWith(".json") ? "```json\n" + prettyJSON(r.content) + "\n```" : name.endsWith(".txt") ? "```\n" + r.content + "\n```" : r.content);
+}
+async function openCR() {
+  const r = await api(`/api/change-requests/${selected}`);
+  showDoc(selected, r.content);
+}
+function prettyJSON(t) { try { return JSON.stringify(JSON.parse(t), null, 2); } catch { return t; } }
+function showDoc(title, md) {
+  $("#viewerTitle").textContent = title;
+  $("#viewerBody").innerHTML = renderMarkdown(md);
+  $("#viewer").showModal();
+}
+
+// Minimal, escaping Markdown renderer (headings, fences, lists, tables, bold, inline code).
+function renderMarkdown(md) {
+  const lines = String(md).replace(/\r\n/g, "\n").split("\n");
+  const out = []; let i = 0;
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.startsWith("```")) {
+      const buf = []; i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]);
+      i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue;
+    }
+    const h = l.match(/^(#{1,4})\s+(.*)/);
+    if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const body = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      out.push(`<table><thead><tr>${cells(body[0] || "").map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${
+        body.slice(1).map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ""));
+      out.push(`<ul>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`); continue;
+    }
+    if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    i++;
+  }
+  return out.join("\n");
+}
+
+(async function init() {
+  config = await api("/api/config");
+  $("#keyPill").className = "pill " + (config.api_key_configured ? "ok" : "warn");
+  $("#keyPill").textContent = config.api_key_configured ? "Gemini configurado" : "Sin API key";
+  $("#keyWarn").hidden = config.api_key_configured;
+  await loadList();
+})();
+</script>
+</body>
+</html>

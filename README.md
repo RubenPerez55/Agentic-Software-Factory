@@ -19,7 +19,32 @@ Proyecto final de **Ingeniería de Software asistida por IA** (UADY). Equipo de 
 | Formato de evidencia y `factory-run.json` | [runs/README.md](runs/README.md) |
 | Requisitos del producto (fuente de verdad, no se editan para "cumplir") | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), [docs/SPEC.md](docs/SPEC.md) |
 
-Estado actual: starter importado sin cambios + planeación. Ver [docs/factory/BASELINE.md](docs/factory/BASELINE.md).
+## Cómo correr la fábrica
+
+**Opción 1: Factory Console (interfaz web local).**
+
+```bash
+uv sync
+cp .env.example .env              # pon tu GOOGLE_API_KEY de AI Studio
+uv run python scripts/console.py  # abre http://127.0.0.1:8765
+```
+
+1. Elige un Change Request en la barra lateral y presiona **Iniciar run**.
+2. La fábrica corre hasta el siguiente Human Gate y se detiene. El formulario del gate solo deja
+   firmar a los roles permitidos (nombre + rol + justificación). En Gate 2 se decide finding por finding.
+3. Presiona **Continuar** para avanzar. Los artefactos (`runs/<CR>/`) y el historial se ven en la misma página.
+
+La consola solo escucha en `127.0.0.1`, usa el mismo orquestador y las mismas validaciones de
+gates que la CLI, y nunca hace merge.
+
+**Opción 2: CLI.**
+
+```bash
+uv run python scripts/factory.py run CR-001
+uv run python scripts/approve_gate.py CR-001 plan APPROVED "Plan revisado" --by "<nombre>" --role "Tech Lead"
+uv run python scripts/factory.py resume CR-001
+uv run python scripts/factory.py status CR-001   # muestra el siguiente paso
+```
 
 ---
 

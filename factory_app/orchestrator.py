@@ -395,16 +395,12 @@ def _build_fix_prompt(change_id: str, repo_root: Path, state: dict[str, Any]) ->
 def _build_evidence_prompt(change_id: str, repo_root: Path, state: dict[str, Any]) -> str:
     """Evidence Agent sees only runs/<CR>/ artifacts plus the deterministic findings table."""
     folder = run_dir(change_id, repo_root)
-    decisions = evidence.effective_finding_decisions(state)
-    findings = [
-        {**f, "human_decision": decisions.get(str(f["id"]).upper())}
-        for f in evidence.all_findings(state)
-    ]
+    findings = evidence.finding_ledger(state)
     sections = [
         f"Consolidate the evidence for `{change_id}` into `14-evidence-summary.md`. "
         "Use ONLY the artifacts below; if something is missing, say so explicitly. "
         "Do NOT make the release decision.",
-        "### Findings with effective human decisions (deterministic)\n```json\n"
+        "### Findings from all review rounds with human decisions (deterministic)\n```json\n"
         + json.dumps(findings, indent=2)
         + "\n```",
         "### Verification log\n```json\n"

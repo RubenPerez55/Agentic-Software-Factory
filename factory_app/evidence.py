@@ -86,6 +86,36 @@ def authorized_findings(state: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def ledger_entries_for_round(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """Current round's findings with their effective decision (recorded at Gate 2)."""
+    decisions = effective_finding_decisions(state)
+    review_round = int(_iterations(state).get("review", 0))
+    return [
+        {
+            "round": review_round,
+            "id": f["id"],
+            "source": f["source"],
+            "severity": f.get("severity"),
+            "file": f.get("file"),
+            "human_decision": decisions.get(str(f["id"]).upper(), "PENDING"),
+        }
+        for f in all_findings(state)
+    ]
+
+
+def finding_ledger(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every finding from every review round with its decision (newest round last).
+
+    Earlier rounds are frozen in `state['finding_ledger']` when Gate 2 is decided, so a
+    re-review never erases DEFERRED / REJECTED findings from the evidence.
+    """
+    ledger = list(state.get("finding_ledger", []))
+    current_round = int(_iterations(state).get("review", 0))
+    if not any(entry.get("round") == current_round for entry in ledger):
+        ledger += ledger_entries_for_round(state)
+    return ledger
+
+
 def render_traceability(state: dict[str, Any], rows: list[dict[str, Any]] | None) -> str:
     """Render traceability.md from Evidence Agent rows, or a deterministic fallback."""
     cid = state["change_id"]
@@ -119,21 +149,20 @@ def render_traceability(state: dict[str, Any], rows: list[dict[str, Any]] | None
             "> Evidence Agent did not provide traceability rows; deterministic fallback "
             "built from recorded findings and Human Gate 2 decisions."
         )
-    decisions = effective_finding_decisions(state)
-    lines += ["", "## Findings and human decisions", ""]
-    findings = all_findings(state)
-    if findings:
+    lines += ["", "## Findings and human decisions (all review rounds)", ""]
+    ledger = finding_ledger(state)
+    if ledger:
         lines += [
-            "| Finding | Source | Severity | File | Human decision |",
-            "|---|---|---|---|---|",
+            "| Round | Finding | Source | Severity | File | Human decision |",
+            "|---|---|---|---|---|---|",
         ]
-        for f in findings:
+        for f in ledger:
             lines.append(
-                f"| {f['id']} | {f['source']} | {f.get('severity', '')} | "
-                f"{f.get('file', '')} | {decisions.get(str(f['id']).upper(), 'PENDING')} |"
+                f"| {f.get('round', '')} | {f['id']} | {f['source']} | {f.get('severity', '')} | "
+                f"{f.get('file', '')} | {f.get('human_decision', 'PENDING')} |"
             )
     else:
-        lines.append("No findings were reported in the latest review round.")
+        lines.append("No findings were reported in any review round.")
     return "\n".join(lines) + "\n"
 
 
@@ -170,18 +199,8 @@ def build_factory_run(state: dict[str, Any], repo_root: Path = REPO_ROOT) -> dic
             }
         )
 
-    decisions = effective_finding_decisions(state)
     fix_iterations = int(_iterations(state).get("fix", 0))
-    findings = [
-        {
-            "id": f["id"],
-            "source": f["source"],
-            "severity": f.get("severity"),
-            "file": f.get("file"),
-            "human_decision": decisions.get(str(f["id"]).upper(), "PENDING"),
-        }
-        for f in all_findings(state)
-    ]
+    findings = finding_ledger(state)
 
     return {
         "change_id": state["change_id"],

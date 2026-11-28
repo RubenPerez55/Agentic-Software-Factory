@@ -17,7 +17,7 @@
 | `factory_app/orchestrator.py` | Deterministic Python orchestrator running isolated ADK sessions |
 | `factory_app/workflows.py` | ADK workflow (planning phase) |
 | `change_requests/` | Work input |
-| `scripts/` | Deterministic CLI and gate helpers (`factory.py`, `approve_gate.py`, `verify_repo.py`) |
+| `scripts/` | Deterministic CLI and gate helpers (`factory.py`, `approve_gate.py`, `verify_repo.py`, `console.py` web UI) |
 | `tests/` | Product, factory and eval tests |
 | `runs/` | Generated evidence (versioned) |
 | `docs/factory/` | Factory design: architecture, state machine, human roles, plan, ADRs (team documentation, not product requirements) |
