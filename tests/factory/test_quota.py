@@ -78,7 +78,9 @@ def test_short_rate_limit_is_still_retried(tmp_path: Path):
     orch = FactoryOrchestrator(repo_root=ws, agent_runner=runner, sleep_fn=sleeps.append)
     state = orch.run("CR-001")
     assert state["status"] == "AWAITING_PLAN_APPROVAL"
-    assert len(sleeps) == 1 and state["rate_limit_retries"] == 1
+    assert state["rate_limit_retries"] == 1
+    # Waits Google's retryDelay (7s + 1s margin) instead of the 2s default backoff.
+    assert sleeps == [8.0]
 
 
 def test_console_reports_quota_and_passes_model_override(tmp_path: Path):

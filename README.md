@@ -46,6 +46,32 @@ uv run python scripts/factory.py resume CR-001
 uv run python scripts/factory.py status CR-001   # muestra el siguiente paso
 ```
 
+## Estado de la fábrica (milestones)
+
+| Milestone | Qué cubre | Dónde |
+|---|---|---|
+| M1 Planeación | Intake + Planner, Gate 0 (aclaración) y Gate 1 (plan) bloqueantes | `factory_app/orchestrator.py`, `gates.py` |
+| M2 Implementación | Coder con escritura limitada al plan, Test Analyst, Verification Gate (pytest + ruff + contratos) con loop y `BLOCKED` | `tools.py`, `scripts/verify_repo.py` |
+| M3 Review + Security | Reviewer y Security en sesiones independientes y read-only; secret scan, SAST, Semgrep, pip-audit | `scripts/security_scan.py` |
+| M4 Fix / release | Gate 2 por finding, Fix → Re-verify → Re-review, evidencia determinista, Gate 3 | `factory_app/evidence.py` |
+| M5 Evaluación | E01–E06: normal, ambiguo, regresión, API inventada, seguridad, prompt injection | [evals/README.md](evals/README.md) |
+| Operación | Factory Console, cuota de Gemini (sin reintentos inútiles, `retryDelay`), checkpoint/resume | `factory_app/console.py` |
+
+Garantías que hace cumplir el código (no el modelo):
+
+- Ningún agente avanza un Human Gate: solo una decisión firmada (nombre + rol permitido + razón).
+- No hay transición a "merged"; el estado máximo es `READY_FOR_HUMAN_MERGE`, y requiere verificación `PASS`.
+- El Coder solo escribe archivos del plan aprobado bajo `campusflow/` y `tests/`; el Reviewer nunca ve el razonamiento del Coder.
+- Cada transición queda en `factory-state.json`; `factory-run.json` y `traceability.md` se generan de forma determinista.
+
+## Verificación
+
+```bash
+uv run python scripts/verify_repo.py     # tests (producto + fábrica + evals deterministas), ruff, contratos
+uv run python scripts/security_scan.py   # secretos, SAST, Semgrep, pip-audit
+uv run python scripts/run_evals.py --cases E02,E06   # evals en vivo contra Gemini (consume cuota)
+```
+
 ---
 
 ## Starter (documentación original)
