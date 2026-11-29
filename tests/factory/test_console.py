@@ -53,7 +53,8 @@ def test_console_lists_crs_and_serves_ui(tmp_path: Path):
     assert crs[0]["status"] is None
     assert "Factory Console" in client.get("/").text
     config = client.get("/api/config").json()
-    assert set(config) == {"team", "api_key_configured", "gates", "default_model"}
+    assert set(config) == {"team", "api_key_configured", "gates", "default_model", "demo"}
+    assert config["demo"] is False
 
 
 def test_console_full_flow_through_all_gates(tmp_path: Path):

@@ -21,6 +21,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Agentic Software Factory console")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser tab")
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Simulated agents on a temporary copy (no Gemini, real repo untouched)",
+    )
     args = parser.parse_args(argv)
 
     import uvicorn
@@ -30,11 +35,21 @@ def main(argv: list[str] | None = None) -> int:
 
     load_dotenv(ROOT / ".env")
     url = f"http://127.0.0.1:{args.port}"
+    if args.demo:
+        from factory_app.demo import create_demo_workspace, demo_orchestrator_factory
+
+        workspace = create_demo_workspace(ROOT)
+        app = create_app(
+            repo_root=workspace, orchestrator_factory=demo_orchestrator_factory(), demo=True
+        )
+        print(f"DEMO mode: simulated agents, runs written to {workspace}")
+    else:
+        app = create_app(repo_root=ROOT)
     print(f"Factory Console running at {url}  (Ctrl+C to stop)")
     if not args.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     # Local only: never expose the console (and the ability to sign gates) on the network.
-    uvicorn.run(create_app(repo_root=ROOT), host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
 
