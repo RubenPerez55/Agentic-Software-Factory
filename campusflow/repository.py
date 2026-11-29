@@ -25,6 +25,7 @@ class SQLiteCampusFlowRepository:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 event_id INTEGER NOT NULL,
                 user_id TEXT NOT NULL,
+                status TEXT NOT NULL,
                 FOREIGN KEY(event_id) REFERENCES events(id)
             );
             """
@@ -53,17 +54,25 @@ class SQLiteCampusFlowRepository:
         ).fetchall()
         return [Event(r["id"], r["title"], r["capacity"], r["owner_id"]) for r in rows]
 
-    def add_registration(self, event_id: int, user_id: str) -> Registration:
+    def add_registration(self, event_id: int, user_id: str, status: str) -> Registration:
         # Deliberate starter gap: duplicate registration is currently possible.
         self.connection.execute(
-            "INSERT INTO registrations(event_id, user_id) VALUES (?, ?)", (event_id, user_id)
+            "INSERT INTO registrations(event_id, user_id, status) VALUES (?, ?, ?)",
+            (event_id, user_id, status),
         )
         self.connection.commit()
-        return Registration(event_id, user_id)
+        return Registration(event_id, user_id, status)
 
     def count_registrations(self, event_id: int) -> int:
         row = self.connection.execute(
             "SELECT COUNT(*) AS count FROM registrations WHERE event_id = ?", (event_id,)
+        ).fetchone()
+        return int(row["count"])
+
+    def count_active_registrations(self, event_id: int) -> int:
+        row = self.connection.execute(
+            "SELECT COUNT(*) AS count FROM registrations WHERE event_id = ? AND status = 'ACTIVE'",
+            (event_id,),
         ).fetchone()
         return int(row["count"])
 
@@ -74,6 +83,33 @@ class SQLiteCampusFlowRepository:
         ).fetchone()
         return row is not None
 
+    def get_registration(self, event_id: int, user_id: str) -> Registration | None:
+        row = self.connection.execute(
+            "SELECT event_id, user_id, status FROM registrations "
+            "WHERE event_id = ? AND user_id = ?",
+            (event_id, user_id),
+        ).fetchone()
+        if row is None:
+            return None
+        return Registration(row["event_id"], row["user_id"], row["status"])
+
+    def get_first_waitlisted_registration(self, event_id: int) -> Registration | None:
+        row = self.connection.execute(
+            "SELECT event_id, user_id, status FROM registrations "
+            "WHERE event_id = ? AND status = 'WAITLISTED' ORDER BY id LIMIT 1",
+            (event_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return Registration(row["event_id"], row["user_id"], row["status"])
+
+    def update_registration_status(self, event_id: int, user_id: str, status: str) -> None:
+        self.connection.execute(
+            "UPDATE registrations SET status = ? WHERE event_id = ? AND user_id = ?",
+            (status, event_id, user_id),
+        )
+        self.connection.commit()
+
     def remove_registration(self, event_id: int, user_id: str) -> bool:
         cursor = self.connection.execute(
             "DELETE FROM registrations WHERE event_id = ? AND user_id = ?", (event_id, user_id)
@@ -83,7 +119,7 @@ class SQLiteCampusFlowRepository:
 
     def list_registrations(self, event_id: int) -> list[Registration]:
         rows = self.connection.execute(
-            "SELECT event_id, user_id FROM registrations WHERE event_id = ? ORDER BY id",
+            "SELECT event_id, user_id, status FROM registrations WHERE event_id = ? ORDER BY id",
             (event_id,),
         ).fetchall()
-        return [Registration(r["event_id"], r["user_id"]) for r in rows]
+        return [Registration(r["event_id"], r["user_id"], r["status"]) for r in rows]

@@ -3,12 +3,12 @@
   "status": "CODING_RUNNING",
   "branch": "cr/CR-001",
   "created_at": "2026-11-19T22:03:08+00:00",
-  "updated_at": "2026-11-28T23:35:09+00:00",
+  "updated_at": "2026-11-29T00:13:04+00:00",
   "iterations": {
     "verify": 0,
     "review": 0
   },
-  "rate_limit_retries": 9,
+  "rate_limit_retries": 10,
   "human_gates": {
     "clarification": "NOT_REQUIRED",
     "plan": "APPROVED",
@@ -97,11 +97,11 @@
     }
   ],
   "base_commit": "a65e52b9a5a163ae50287c752cb99a3f87b1eb15",
-  "model": "gemini-3.8-flash",
+  "model": "gemini-3-flash-preview",
   "quota_exhausted": {
-    "at": "2026-11-28T23:35:09+00:00",
+    "at": "2026-11-29T00:13:04+00:00",
     "agent": "CoderAgent",
-    "model": "gemini-3.8-flash",
-    "retry_after_seconds": 30289
+    "model": "gemini-3-flash-preview",
+    "retry_after_seconds": 28014
   }
 }
