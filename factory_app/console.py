@@ -202,6 +202,7 @@ def _gate_info(state: dict[str, Any]) -> dict[str, Any] | None:
 def create_app(
     repo_root: Path = REPO_ROOT,
     orchestrator_factory: OrchestratorFactory = _default_orchestrator,
+    demo: bool = False,
 ) -> FastAPI:
     app = FastAPI(title="Agentic Software Factory — Console")
     jobs = JobRegistry()
@@ -227,7 +228,8 @@ def create_app(
         return {
             "team": TEAM,
             "default_model": GEMINI_MODEL,
-            "api_key_configured": bool(
+            "demo": demo,
+            "api_key_configured": demo or bool(
                 os.environ.get("GOOGLE_API_KEY")
                 or os.environ.get("GEMINI_API_KEY")
                 or _dotenv_has_key(repo_root)

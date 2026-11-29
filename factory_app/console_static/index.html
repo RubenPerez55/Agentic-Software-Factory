@@ -134,6 +134,7 @@
   .doc h1 { font-size: 19px; } .doc h2 { font-size: 16px; } .doc h3 { font-size: 14px; }
   .muted { color: var(--muted); }
   .warnbar { background: var(--warn-soft); color: var(--warn); padding: 8px 20px; font-size: 13px; }
+  .demobar { background: var(--gate-soft); color: var(--gate); padding: 8px 20px; font-size: 13px; }
   @media (max-width: 1150px) { .grid2 { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
@@ -151,6 +152,10 @@
   <span class="spacer"></span>
   <span id="keyPill" class="pill">…</span>
 </header>
+<div id="demoBar" class="demobar" hidden>
+  <b>MODO DEMO</b>: agentes, verificación y scanners <b>simulados</b> sobre una copia temporal.
+  Sirve para mostrar el flujo y los Human Gates; no es evidencia de un run real.
+</div>
 <div id="keyWarn" class="warnbar" hidden>
   No hay <code>GOOGLE_API_KEY</code> en <code>.env</code>: los agentes no podrán llamar a Gemini.
   Puedes revisar runs y registrar decisiones, pero no iniciar ni continuar pasos de agentes.
@@ -391,6 +396,7 @@ async function submitGate() {
 
 let modelChoice = "";
 function modelField() {
+  if (config.demo) return "";
   return `<div class="model"><label class="f">Modelo (opcional)</label>
     <input value="${esc(modelChoice)}" placeholder="${esc(config.default_model || "")}" oninput="modelChoice=this.value.trim()"
       title="Vacío = modelo por defecto. Cada modelo tiene su propia cuota en AI Studio."></div>`;
@@ -494,8 +500,9 @@ function renderMarkdown(md) {
 
 (async function init() {
   config = await api("/api/config");
-  $("#keyPill").className = "pill " + (config.api_key_configured ? "ok" : "warn");
-  $("#keyPill").textContent = config.api_key_configured ? "Gemini configurado" : "Sin API key";
+  $("#keyPill").className = "pill " + (config.demo ? "gate" : config.api_key_configured ? "ok" : "warn");
+  $("#keyPill").textContent = config.demo ? "DEMO · agentes simulados" : config.api_key_configured ? "Gemini configurado" : "Sin API key";
+  $("#demoBar").hidden = !config.demo;
   $("#keyWarn").hidden = config.api_key_configured;
   await loadList();
 })();

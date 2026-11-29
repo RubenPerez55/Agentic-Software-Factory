@@ -11,6 +11,7 @@ Proyecto final de **Ingeniería de Software asistida por IA** (UADY). Equipo de 
 
 | Necesito… | Ir a |
 |---|---|
+| Guion de la defensa (CR sorpresa en vivo, plan B) | [docs/factory/DEFENSE.md](docs/factory/DEFENSE.md) |
 | Plan de 2 semanas, quién hace qué, checklist del jueves | [docs/factory/PLAN.md](docs/factory/PLAN.md) |
 | Equipo, roles humanos y rotación por CR | [docs/factory/HUMAN_ROLES.md](docs/factory/HUMAN_ROLES.md) |
 | Arquitectura y máquina de estados de la fábrica | [docs/factory/FACTORY_ARCHITECTURE.md](docs/factory/FACTORY_ARCHITECTURE.md), [docs/factory/STATE_MACHINE.md](docs/factory/STATE_MACHINE.md) |
@@ -36,6 +37,9 @@ uv run python scripts/console.py  # abre http://127.0.0.1:8765
 
 La consola solo escucha en `127.0.0.1`, usa el mismo orquestador y las mismas validaciones de
 gates que la CLI, y nunca hace merge.
+
+Sin cuota de Gemini: `uv run python scripts/console.py --demo` corre el mismo flujo con agentes
+**simulados** sobre una copia temporal (aviso "MODO DEMO" visible; no toca `runs/`).
 
 **Opción 2: CLI.**
 

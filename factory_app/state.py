@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -151,21 +153,40 @@ def init_run(
     return state
 
 
+# The console reads state from request threads while a background job writes it, all in
+# one process: serialize in-process access. Retries cover another process (e.g. the CLI)
+# holding the file, which Windows reports as PermissionError for a few milliseconds.
+_STATE_IO_LOCK = threading.RLock()
+
+
+def _with_windows_retry(fn):
+    for attempt in range(50):
+        try:
+            return fn()
+        except PermissionError:
+            if attempt == 49:
+                raise
+            time.sleep(0.02)
+    raise RuntimeError("unreachable")
+
+
 def load_state(change_id: str, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     s_path = state_path(change_id, repo_root)
     if not s_path.exists():
         raise FileNotFoundError(f"Run not found: {normalize_change_id(change_id)}")
-    return json.loads(s_path.read_text(encoding="utf-8"))
+    with _STATE_IO_LOCK:
+        return _with_windows_retry(lambda: json.loads(s_path.read_text(encoding="utf-8")))
 
 
 def save_state(state: dict[str, Any], repo_root: Path = REPO_ROOT) -> Path:
     state["updated_at"] = utc_now()
     s_path = state_path(state["change_id"], repo_root)
     s_path.parent.mkdir(parents=True, exist_ok=True)
-    # Atomic replace: the console reads this file while a background run writes it.
+    # Atomic replace so a reader never sees a half-written checkpoint.
     tmp = s_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
-    tmp.replace(s_path)
+    with _STATE_IO_LOCK:
+        tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
+        _with_windows_retry(lambda: tmp.replace(s_path))
     return s_path
 
 
