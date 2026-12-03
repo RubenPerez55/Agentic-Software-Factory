@@ -1,17 +1,17 @@
 {
   "change_id": "CR-001",
-  "final_status": "AWAITING_RELEASE_DECISION",
+  "final_status": "READY_FOR_HUMAN_MERGE",
   "branch": "cr/CR-001",
   "base_commit": "a65e52b9a5a163ae50287c752cb99a3f87b1eb15",
-  "head_commit": "407abc9e5aa6a161501661d058d544ca61548573",
+  "head_commit": "cfa55dffeae75a71072bbd36828a32f1f57588aa",
   "started_at": "2026-11-19T22:03:08+00:00",
-  "finished_at": "2026-12-03T01:05:42+00:00",
+  "finished_at": "2026-12-03T01:24:48+00:00",
   "model": "gemini-3.1-flash-lite",
   "human_gates": {
     "clarification": "NOT_REQUIRED",
     "plan": "APPROVED",
     "findings": "APPROVED",
-    "release": "PENDING"
+    "release": "READY_FOR_HUMAN_MERGE"
   },
   "steps": [
     {
@@ -173,6 +173,16 @@
       "at": "2026-12-03T01:05:42+00:00",
       "artifact": "14-evidence-summary.md,traceability.md,factory-run.json",
       "note": "Evidence consolidated (recommendation=READY); awaiting Human Gate 3 (Release Manager)"
+    },
+    {
+      "seq": 17,
+      "state": "READY_FOR_HUMAN_MERGE",
+      "from": "AWAITING_RELEASE_DECISION",
+      "actor": "Hector Castro (Release Manager)",
+      "session_id": null,
+      "at": "2026-12-03T01:24:48+00:00",
+      "artifact": "15-release-decision.json",
+      "note": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings."
     }
   ],
   "human_decisions": [
@@ -197,6 +207,16 @@
       "review_round": 1,
       "finding_decisions": {},
       "artifact": "10-human-review-decisions.md"
+    },
+    {
+      "change_id": "CR-001",
+      "gate": "release",
+      "decision": "READY_FOR_HUMAN_MERGE",
+      "by": "Hector Castro",
+      "role": "Release Manager",
+      "reason": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings.",
+      "recorded_at": "2026-12-03T01:24:48+00:00",
+      "artifact": "15-release-decision.json"
     }
   ],
   "verification": [
@@ -268,7 +288,7 @@
     "verify_iterations": 2,
     "review_rounds": 1,
     "coder_review_iterations": 0,
-    "human_interventions": 2,
+    "human_interventions": 3,
     "rate_limit_retries": 12
   }
 }

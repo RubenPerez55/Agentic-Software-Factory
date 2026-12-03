@@ -1,9 +1,9 @@
 {
   "change_id": "CR-001",
-  "status": "AWAITING_RELEASE_DECISION",
+  "status": "READY_FOR_HUMAN_MERGE",
   "branch": "cr/CR-001",
   "created_at": "2026-11-19T22:03:08+00:00",
-  "updated_at": "2026-12-03T01:05:42+00:00",
+  "updated_at": "2026-12-03T01:24:48+00:00",
   "iterations": {
     "verify": 2,
     "review": 1
@@ -13,7 +13,7 @@
     "clarification": "NOT_REQUIRED",
     "plan": "APPROVED",
     "findings": "APPROVED",
-    "release": "PENDING"
+    "release": "READY_FOR_HUMAN_MERGE"
   },
   "verification": {
     "status": "PASS",
@@ -216,6 +216,15 @@
       "to": "AWAITING_RELEASE_DECISION",
       "artifact": "14-evidence-summary.md,traceability.md,factory-run.json",
       "note": "Evidence consolidated (recommendation=READY); awaiting Human Gate 3 (Release Manager)"
+    },
+    {
+      "at": "2026-12-03T01:24:48+00:00",
+      "actor": "Hector Castro (Release Manager)",
+      "session_id": null,
+      "from": "AWAITING_RELEASE_DECISION",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "artifact": "15-release-decision.json",
+      "note": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings."
     }
   ],
   "human_decisions": [
@@ -240,6 +249,16 @@
       "review_round": 1,
       "finding_decisions": {},
       "artifact": "10-human-review-decisions.md"
+    },
+    {
+      "change_id": "CR-001",
+      "gate": "release",
+      "decision": "READY_FOR_HUMAN_MERGE",
+      "by": "Hector Castro",
+      "role": "Release Manager",
+      "reason": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings.",
+      "recorded_at": "2026-12-03T01:24:48+00:00",
+      "artifact": "15-release-decision.json"
     }
   ],
   "base_commit": "a65e52b9a5a163ae50287c752cb99a3f87b1eb15",
