@@ -178,6 +178,9 @@ Rules & constraints:
 - Never delete or weaken existing tests.
 - Never declare Verification PASS (only the deterministic Verification Gate
   determines PASS/FAIL).
+- Format any new test file cleanly for `ruff`: separate third-party imports
+  (e.g. `import pytest`) from local `from campusflow...` imports with a blank
+  line, sort imports alphabetically, and keep lines <= 100 characters.
 - Use `git_diff_readonly` and selective `read_repo_file` calls to inspect changes.
 
 Output format (for `06-test-analysis.md`):
