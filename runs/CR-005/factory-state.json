@@ -1,16 +1,16 @@
 {
   "change_id": "CR-005",
-  "status": "AWAITING_CLARIFICATION",
+  "status": "AWAITING_PLAN_APPROVAL",
   "branch": "cr/CR-005",
   "created_at": "2026-11-19T21:55:59+00:00",
-  "updated_at": "2026-11-19T22:02:59+00:00",
+  "updated_at": "2026-12-03T01:25:50+00:00",
   "iterations": {
     "verify": 0,
     "review": 0
   },
   "rate_limit_retries": 3,
   "human_gates": {
-    "clarification": "PENDING",
+    "clarification": "APPROVED",
     "plan": "PENDING",
     "findings": "PENDING",
     "release": "PENDING"
@@ -55,6 +55,55 @@
       "to": "AWAITING_CLARIFICATION",
       "artifact": "01-intake-report.md",
       "note": "Stopped for Product Owner clarification (HUMAN_CLARIFICATION_REQUIRED)"
+    },
+    {
+      "at": "2026-12-03T01:25:14+00:00",
+      "actor": "Hector Castro (Product Owner)",
+      "session_id": null,
+      "from": "AWAITING_CLARIFICATION",
+      "to": "AWAITING_CLARIFICATION",
+      "artifact": "02-human-requirement-decision.md",
+      "note": "Gate clarification recorded as APPROVED: Priority policy defined by PO: Users with role STAFF receive priority ONLY inside the waitlist of any full event. STAFF users are promoted before STUDENT users, preserving strict FIFO order within each group. Priority never displaces ACTIVE participants, and user role must come from trusted server-side state (never client-forged)."
+    },
+    {
+      "at": "2026-12-03T01:25:14+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_CLARIFICATION",
+      "to": "INTAKE_RUNNING",
+      "artifact": null,
+      "note": "Starting IntakeAgent"
+    },
+    {
+      "at": "2026-12-03T01:25:19+00:00",
+      "actor": "IntakeAgent",
+      "session_id": "CR-005-IntakeAgent-c64ea0d9",
+      "from": "INTAKE_RUNNING",
+      "to": "PLANNING_RUNNING",
+      "artifact": "01-intake-report.md",
+      "note": "Intake recommendation: PROCEED"
+    },
+    {
+      "at": "2026-12-03T01:25:50+00:00",
+      "actor": "PlannerAgent",
+      "session_id": "CR-005-PlannerAgent-6cdc3a43",
+      "from": "PLANNING_RUNNING",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "03-implementation-plan.md",
+      "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
     }
-  ]
+  ],
+  "human_decisions": [
+    {
+      "change_id": "CR-005",
+      "gate": "clarification",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Product Owner",
+      "reason": "Priority policy defined by PO: Users with role STAFF receive priority ONLY inside the waitlist of any full event. STAFF users are promoted before STUDENT users, preserving strict FIFO order within each group. Priority never displaces ACTIVE participants, and user role must come from trusted server-side state (never client-forged).",
+      "recorded_at": "2026-12-03T01:25:14+00:00",
+      "artifact": "02-human-requirement-decision.md"
+    }
+  ],
+  "model": "gemini-3.1-flash-lite"
 }
