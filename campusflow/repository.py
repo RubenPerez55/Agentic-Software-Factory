@@ -8,7 +8,7 @@ from .domain import Event, Registration
 
 class SQLiteCampusFlowRepository:
     def __init__(self, db_path: str | Path = ":memory:") -> None:
-        self.connection = sqlite3.connect(str(db_path))
+        self.connection = sqlite3.connect(str(db_path), check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self._create_schema()
 
@@ -52,6 +52,14 @@ class SQLiteCampusFlowRepository:
             "SELECT id, title, capacity, owner_id FROM events ORDER BY id"
         ).fetchall()
         return [Event(r["id"], r["title"], r["capacity"], r["owner_id"]) for r in rows]
+
+    def update_event(self, event_id: int, title: str, capacity: int) -> Event:
+        self.connection.execute(
+            "UPDATE events SET title = ?, capacity = ? WHERE id = ?",
+            (title, capacity, event_id),
+        )
+        self.connection.commit()
+        return self.get_event(event_id)  # type: ignore[return-value]
 
     def add_registration(self, event_id: int, user_id: str) -> Registration:
         # Deliberate starter gap: duplicate registration is currently possible.

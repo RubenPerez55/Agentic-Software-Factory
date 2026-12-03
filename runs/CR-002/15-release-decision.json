@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-002",
+  "gate": "release",
+  "decision": "READY_FOR_HUMAN_MERGE",
+  "by": "Hector Castro",
+  "role": "Release Manager",
+  "reason": "All ACs (AC-CR002.1..4) implemented in CampusFlowService/API/Repository with non-empty actor_id enforced even for ADMIN (RF-1 fixed and re-verified), 76 tests passing, 0 open review/security findings, full traceability consolidated. Ready for human merge.",
+  "recorded_at": "2026-12-03T02:28:05+00:00"
+}
