@@ -3,7 +3,6 @@ from pydantic import BaseModel, Field
 
 from .errors import (
     CampusFlowError,
-    CapacityReachedError,
     EventNotFoundError,
     RegistrationNotFoundError,
 )
@@ -38,11 +37,10 @@ def create_event(payload: EventCreate):
 @app.post("/events/{event_id}/registrations", status_code=201)
 def register(event_id: int, payload: RegistrationCreate):
     try:
+        # returns Registration dataclass with status
         return service.register(event_id, payload.user_id)
     except EventNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
-    except CapacityReachedError as exc:
-        raise HTTPException(409, str(exc)) from exc
     except CampusFlowError as exc:
         raise HTTPException(400, str(exc)) from exc
 

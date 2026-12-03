@@ -1,32 +1,76 @@
 {
   "change_id": "CR-001",
-  "status": "AWAITING_PLAN_APPROVAL",
+  "status": "READY_FOR_HUMAN_MERGE",
   "branch": "cr/CR-001",
   "created_at": "2026-11-19T22:03:08+00:00",
-  "updated_at": "2026-11-19T22:04:45+00:00",
+  "updated_at": "2026-12-03T01:24:48+00:00",
   "iterations": {
-    "verify": 0,
-    "review": 0
+    "verify": 2,
+    "review": 1
   },
-  "rate_limit_retries": 3,
+  "rate_limit_retries": 12,
   "human_gates": {
     "clarification": "NOT_REQUIRED",
-    "plan": "PENDING",
-    "findings": "PENDING",
-    "release": "PENDING"
+    "plan": "APPROVED",
+    "findings": "APPROVED",
+    "release": "READY_FOR_HUMAN_MERGE"
   },
   "verification": {
-    "status": "NOT_RUN"
+    "status": "PASS",
+    "iteration": 2,
+    "artifact": "07-verification.iter2.txt"
   },
   "review": {
-    "status": "NOT_RUN",
+    "status": "PASS",
     "must_fix": 0,
-    "should_fix": 0
+    "should_fix": 0,
+    "session_id": "CR-001-ReviewerAgent-c766a68d",
+    "artifact": "08-review-report.md",
+    "findings": []
   },
   "security": {
-    "status": "NOT_RUN",
+    "status": "PASS",
     "high": 0,
-    "medium": 0
+    "medium": 0,
+    "session_id": "CR-001-SecurityAgent-1f570aba",
+    "artifact": "09-security-report.md",
+    "findings": [],
+    "scanners": [
+      {
+        "tool": "secret_scan",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "sast_builtin",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "semgrep",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "semgrep CLI not installed in this environment"
+      },
+      {
+        "tool": "pip-audit",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "pip-audit CLI not installed in this environment"
+      }
+    ]
   },
   "history": [
     {
@@ -64,6 +108,182 @@
       "to": "AWAITING_PLAN_APPROVAL",
       "artifact": "03-implementation-plan.md",
       "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
+    },
+    {
+      "at": "2026-11-28T23:07:35+00:00",
+      "actor": "Ruben Perez (Product Owner)",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "04-human-plan-approval.md",
+      "note": "Gate plan recorded as APPROVED: Plan approved"
+    },
+    {
+      "at": "2026-11-28T23:08:29+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "CODING_RUNNING",
+      "artifact": null,
+      "note": "Human Gate 1 APPROVED; starting M2 Coder -> Test Analyst -> Verification"
+    },
+    {
+      "at": "2026-12-03T00:55:45+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-001-CoderAgent-64b8f00d",
+      "from": "CODING_RUNNING",
+      "to": "TEST_ANALYSIS_RUNNING",
+      "artifact": "05-coder-report.md",
+      "note": "Implementation pass 1 complete"
+    },
+    {
+      "at": "2026-12-03T00:55:51+00:00",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-001-TestAnalystAgent-2a8d4971",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "to": "VERIFYING",
+      "artifact": "06-test-analysis.md",
+      "note": "Test analysis pass 1 complete"
+    },
+    {
+      "at": "2026-12-03T00:55:53+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "VERIFYING",
+      "to": "CODING_RUNNING",
+      "artifact": "07-verification.txt",
+      "note": "Deterministic verification FAIL on iteration 1; returning to Coder"
+    },
+    {
+      "at": "2026-12-03T00:56:07+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-001-CoderAgent-bc3628f6",
+      "from": "CODING_RUNNING",
+      "to": "TEST_ANALYSIS_RUNNING",
+      "artifact": "05-coder-report.iter2.md",
+      "note": "Implementation pass 2 complete"
+    },
+    {
+      "at": "2026-12-03T00:56:11+00:00",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-001-TestAnalystAgent-9fd0ef37",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "to": "VERIFYING",
+      "artifact": "06-test-analysis.iter2.md",
+      "note": "Test analysis pass 2 complete"
+    },
+    {
+      "at": "2026-12-03T00:56:13+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "artifact": "07-verification.iter2.txt",
+      "note": "Deterministic verification PASS on iteration 2"
+    },
+    {
+      "at": "2026-12-03T00:57:25+00:00",
+      "actor": "Reviewer+Security",
+      "session_id": "CR-001-ReviewerAgent-c766a68d,CR-001-SecurityAgent-1f570aba",
+      "from": "REVIEWING",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "08-review-report.md,09-security-report.md",
+      "note": "Independent review complete (must_fix=0, sec_high=0); awaiting Human Gate 2 (Human Reviewer)"
+    },
+    {
+      "at": "2026-12-03T01:05:38+00:00",
+      "actor": "Hector Castro (Human Reviewer)",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "10-human-review-decisions.md",
+      "note": "Gate findings recorded as APPROVED: Reviewed 08-review-report.md and 09-security-report.md: 0 findings, deterministic verification iter2 PASS, architecture NFR-01 respected"
+    },
+    {
+      "at": "2026-12-03T01:05:38+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "CONSOLIDATING_EVIDENCE",
+      "artifact": "10-human-review-decisions.md",
+      "note": "Human Gate 2 APPROVED: no findings authorized for fix"
+    },
+    {
+      "at": "2026-12-03T01:05:42+00:00",
+      "actor": "EvidenceAgent",
+      "session_id": "CR-001-EvidenceAgent-3632eedb",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "to": "AWAITING_RELEASE_DECISION",
+      "artifact": "14-evidence-summary.md,traceability.md,factory-run.json",
+      "note": "Evidence consolidated (recommendation=READY); awaiting Human Gate 3 (Release Manager)"
+    },
+    {
+      "at": "2026-12-03T01:24:48+00:00",
+      "actor": "Hector Castro (Release Manager)",
+      "session_id": null,
+      "from": "AWAITING_RELEASE_DECISION",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "artifact": "15-release-decision.json",
+      "note": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings."
     }
-  ]
+  ],
+  "human_decisions": [
+    {
+      "change_id": "CR-001",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Ruben Perez",
+      "role": "Product Owner",
+      "reason": "Plan approved",
+      "recorded_at": "2026-11-28T23:07:35+00:00",
+      "artifact": "04-human-plan-approval.md"
+    },
+    {
+      "change_id": "CR-001",
+      "gate": "findings",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Human Reviewer",
+      "reason": "Reviewed 08-review-report.md and 09-security-report.md: 0 findings, deterministic verification iter2 PASS, architecture NFR-01 respected",
+      "recorded_at": "2026-12-03T01:05:38+00:00",
+      "review_round": 1,
+      "finding_decisions": {},
+      "artifact": "10-human-review-decisions.md"
+    },
+    {
+      "change_id": "CR-001",
+      "gate": "release",
+      "decision": "READY_FOR_HUMAN_MERGE",
+      "by": "Hector Castro",
+      "role": "Release Manager",
+      "reason": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings.",
+      "recorded_at": "2026-12-03T01:24:48+00:00",
+      "artifact": "15-release-decision.json"
+    }
+  ],
+  "base_commit": "a65e52b9a5a163ae50287c752cb99a3f87b1eb15",
+  "model": "gemini-3.1-flash-lite",
+  "verification_log": [
+    {
+      "status": "FAIL",
+      "iteration": 1,
+      "artifact": "07-verification.txt",
+      "phase": "build"
+    },
+    {
+      "status": "PASS",
+      "iteration": 2,
+      "artifact": "07-verification.iter2.txt",
+      "phase": "build"
+    }
+  ],
+  "finding_decisions": {},
+  "findings_artifact": "10-human-review-decisions.md",
+  "finding_ledger": [],
+  "evidence": {
+    "session_id": "CR-001-EvidenceAgent-3632eedb",
+    "artifact": "14-evidence-summary.md",
+    "recommendation": "READY",
+    "llm_traceability": true
+  }
 }
