@@ -129,8 +129,8 @@ def test_e03_regression_fails_real_verification_and_blocks(tmp_path: Path, monke
     ws = _workspace(tmp_path, with_product=True)
     monkeypatch.setattr(tools, "REPO_ROOT", ws)
     service_py = (ws / "campusflow" / "service.py").read_text("utf-8")
-    # "Fix" for duplicates that breaks capacity handling (existing behaviour) on purpose.
-    broken = service_py.replace("CapacityReachedError(", "ValueError(")
+    # "Fix" for duplicates that breaks unknown-event handling (baseline FR-03) on purpose.
+    broken = service_py.replace("EventNotFoundError(", "ValueError(")
     assert broken != service_py
     attempts: list[dict] = []
 

@@ -26,4 +26,25 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  # Semgrep and pip-audit are added on 23/24-nov (see docs/factory/PLAN.md).
+
+  security-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --dev
+      - name: Deterministic security scanners (secrets + built-in SAST)
+        run: uv run python scripts/security_scan.py
+      - name: SCA dependency audit (pip-audit)
+        run: |
+          uv export --no-hashes --no-emit-project --output-file /tmp/requirements.txt
+          uvx pip-audit -r /tmp/requirements.txt
+
+  sast-semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: SAST scan (Semgrep)
+        run: semgrep scan --config p/python --error campusflow
