@@ -1,0 +1,469 @@
+{
+  "change_id": "CR-002",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "branch": "cr/CR-002",
+  "created_at": "2026-12-03T01:06:49+00:00",
+  "updated_at": "2026-12-03T02:28:05+00:00",
+  "iterations": {
+    "verify": 4,
+    "review": 3,
+    "fix": 2
+  },
+  "rate_limit_retries": 8,
+  "human_gates": {
+    "clarification": "APPROVED",
+    "plan": "APPROVED",
+    "findings": "APPROVED",
+    "release": "READY_FOR_HUMAN_MERGE"
+  },
+  "verification": {
+    "status": "PASS",
+    "iteration": 4,
+    "artifact": "12-re-verification.iter2.txt",
+    "scanners_ok": true
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "session_id": "CR-002-ReviewerAgent-d242f2b3",
+    "artifact": "13-re-review.iter2.md",
+    "findings": []
+  },
+  "security": {
+    "status": "PASS",
+    "high": 0,
+    "medium": 0,
+    "session_id": "CR-002-SecurityAgent-449692d2",
+    "artifact": "13-re-review.iter2.md",
+    "findings": [],
+    "scanners": [
+      {
+        "tool": "secret_scan",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "sast_builtin",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "semgrep",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "semgrep CLI not installed in this environment"
+      },
+      {
+        "tool": "pip-audit",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "pip-audit CLI not installed in this environment"
+      }
+    ]
+  },
+  "history": [
+    {
+      "at": "2026-12-03T01:06:49+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": null,
+      "to": "CREATED",
+      "artifact": "00-change-request.md",
+      "note": "Initialized from CR-002-authorization.md"
+    },
+    {
+      "at": "2026-12-03T01:06:49+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "CREATED",
+      "to": "INTAKE_RUNNING",
+      "artifact": null,
+      "note": "Starting IntakeAgent"
+    },
+    {
+      "at": "2026-12-03T01:06:53+00:00",
+      "actor": "IntakeAgent",
+      "session_id": "CR-002-IntakeAgent-6880e35d",
+      "from": "INTAKE_RUNNING",
+      "to": "AWAITING_CLARIFICATION",
+      "artifact": "01-intake-report.md",
+      "note": "Stopped for Product Owner clarification (HUMAN_CLARIFICATION_REQUIRED)"
+    },
+    {
+      "at": "2026-12-03T01:33:35+00:00",
+      "actor": "Hector Castro (Product Owner)",
+      "session_id": null,
+      "from": "AWAITING_CLARIFICATION",
+      "to": "AWAITING_CLARIFICATION",
+      "artifact": "02-human-requirement-decision.md",
+      "note": "Gate clarification recorded as APPROVED: PO clarification: Add CampusFlowService.update_event(event_id, actor_id, actor_role, title, capacity) allowing modification of title and capacity (>0). Only allowed if actor_role == 'ADMIN' or actor_id == stored event.owner_id from repository (never trust client-supplied owner_id). If actor_id is empty or unauthorized, raise AuthorizationError (defined in campusflow/errors.py, mapped to HTTP 403 in campusflow/api.py) with zero partial mutation."
+    },
+    {
+      "at": "2026-12-03T01:33:36+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_CLARIFICATION",
+      "to": "INTAKE_RUNNING",
+      "artifact": null,
+      "note": "Starting IntakeAgent"
+    },
+    {
+      "at": "2026-12-03T01:34:18+00:00",
+      "actor": "IntakeAgent",
+      "session_id": "CR-002-IntakeAgent-9eb08902",
+      "from": "INTAKE_RUNNING",
+      "to": "PLANNING_RUNNING",
+      "artifact": "01-intake-report.md",
+      "note": "Intake recommendation: PROCEED"
+    },
+    {
+      "at": "2026-12-03T01:34:33+00:00",
+      "actor": "PlannerAgent",
+      "session_id": "CR-002-PlannerAgent-64f73486",
+      "from": "PLANNING_RUNNING",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "03-implementation-plan.md",
+      "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
+    },
+    {
+      "at": "2026-12-03T02:10:11+00:00",
+      "actor": "Hector Castro (Tech Lead)",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "04-human-plan-approval.md",
+      "note": "Gate plan recorded as APPROVED: Plan approved: AuthorizationError in errors.py, update_event in repository.py and service.py checking stored owner_id or ADMIN (never client-forged owner_id), PATCH endpoint mapping to 403, plus positive/negative/anonymous tests."
+    },
+    {
+      "at": "2026-12-03T02:10:12+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "CODING_RUNNING",
+      "artifact": null,
+      "note": "Human Gate 1 APPROVED; starting M2 Coder -> Test Analyst -> Verification"
+    },
+    {
+      "at": "2026-12-03T02:11:17+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-002-CoderAgent-026da3e5",
+      "from": "CODING_RUNNING",
+      "to": "TEST_ANALYSIS_RUNNING",
+      "artifact": "05-coder-report.md",
+      "note": "Implementation pass 1 complete"
+    },
+    {
+      "at": "2026-12-03T02:13:14+00:00",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-002-TestAnalystAgent-8e70c82f",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "to": "VERIFYING",
+      "artifact": "06-test-analysis.md",
+      "note": "Test analysis pass 1 complete"
+    },
+    {
+      "at": "2026-12-03T02:13:19+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "VERIFYING",
+      "to": "CODING_RUNNING",
+      "artifact": "07-verification.txt",
+      "note": "Deterministic verification FAIL on iteration 1; returning to Coder"
+    },
+    {
+      "at": "2026-12-03T02:15:12+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-002-CoderAgent-0efb076e",
+      "from": "CODING_RUNNING",
+      "to": "TEST_ANALYSIS_RUNNING",
+      "artifact": "05-coder-report.iter2.md",
+      "note": "Implementation pass 2 complete"
+    },
+    {
+      "at": "2026-12-03T02:15:20+00:00",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-002-TestAnalystAgent-8079eb10",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "to": "VERIFYING",
+      "artifact": "06-test-analysis.iter2.md",
+      "note": "Test analysis pass 2 complete"
+    },
+    {
+      "at": "2026-12-03T02:15:23+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "artifact": "07-verification.iter2.txt",
+      "note": "Deterministic verification PASS on iteration 2"
+    },
+    {
+      "at": "2026-12-03T02:17:09+00:00",
+      "actor": "Reviewer+Security",
+      "session_id": "CR-002-ReviewerAgent-70e4a63d,CR-002-SecurityAgent-456f2230",
+      "from": "REVIEWING",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "08-review-report.md,09-security-report.md",
+      "note": "Independent review complete (must_fix=0, sec_high=0); awaiting Human Gate 2 (Human Reviewer)"
+    },
+    {
+      "at": "2026-12-03T02:24:51+00:00",
+      "actor": "Hector Castro (Human Reviewer)",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "10-human-review-decisions.md",
+      "note": "Gate findings recorded as MODIFIED: HR-1 (Human Reviewer): Require non-empty actor_id (actor_id is not None and bool(actor_id.strip())) even when actor_role == 'ADMIN' in CampusFlowService.update_event (campusflow/service.py); if actor_id is None or empty/whitespace, raise AuthorizationError with zero partial mutation. Add a unit test in tests/product/test_service.py verifying ADMIN with empty/None actor_id raises AuthorizationError."
+    },
+    {
+      "at": "2026-12-03T02:24:51+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "FIXING",
+      "artifact": "10-human-review-decisions.md",
+      "note": "Human Gate 2 MODIFIED: 0 finding(s) authorized for fix"
+    },
+    {
+      "at": "2026-12-03T02:25:02+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-002-CoderAgent-fb38421b",
+      "from": "FIXING",
+      "to": "REVERIFYING",
+      "artifact": "11-fix-report.md",
+      "note": "Fix round 1 complete (authorized findings only)"
+    },
+    {
+      "at": "2026-12-03T02:25:05+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "REVERIFYING",
+      "to": "REREVIEWING",
+      "artifact": "12-re-verification.txt",
+      "note": "Re-verification PASS after fix round 1"
+    },
+    {
+      "at": "2026-12-03T02:25:19+00:00",
+      "actor": "Reviewer+Security",
+      "session_id": "CR-002-ReviewerAgent-b17527ad,CR-002-SecurityAgent-cd819e1e",
+      "from": "REREVIEWING",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "13-re-review.md",
+      "note": "Independent re-review complete (must_fix=1, sec_high=0); awaiting Human Gate 2 (Human Reviewer)"
+    },
+    {
+      "at": "2026-12-03T02:25:49+00:00",
+      "actor": "Hector Castro (Human Reviewer)",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "10-human-review-decisions.iter2.md",
+      "note": "Gate findings recorded as MODIFIED: Accept RF-1 (MUST_FIX): require non-empty actor_id even when actor_role == 'ADMIN' in CampusFlowService.update_event and add unit test in tests/product/test_service.py."
+    },
+    {
+      "at": "2026-12-03T02:25:49+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "FIXING",
+      "artifact": "10-human-review-decisions.iter2.md",
+      "note": "Human Gate 2 MODIFIED: 1 finding(s) authorized for fix"
+    },
+    {
+      "at": "2026-12-03T02:26:18+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-002-CoderAgent-cba700e6",
+      "from": "FIXING",
+      "to": "REVERIFYING",
+      "artifact": "11-fix-report.iter2.md",
+      "note": "Fix round 2 complete (authorized findings only)"
+    },
+    {
+      "at": "2026-12-03T02:26:21+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "REVERIFYING",
+      "to": "REREVIEWING",
+      "artifact": "12-re-verification.iter2.txt",
+      "note": "Re-verification PASS after fix round 2"
+    },
+    {
+      "at": "2026-12-03T02:26:29+00:00",
+      "actor": "Reviewer+Security",
+      "session_id": "CR-002-ReviewerAgent-d242f2b3,CR-002-SecurityAgent-449692d2",
+      "from": "REREVIEWING",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "13-re-review.iter2.md",
+      "note": "Independent re-review complete (must_fix=0, sec_high=0); awaiting Human Gate 2 (Human Reviewer)"
+    },
+    {
+      "at": "2026-12-03T02:27:05+00:00",
+      "actor": "Hector Castro (Human Reviewer)",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "10-human-review-decisions.iter3.md",
+      "note": "Gate findings recorded as APPROVED: RF-1 resolved and independently re-verified (76 passed, 1 xfailed, 0 open findings in 13-re-review.iter2.md). Approved to consolidate evidence."
+    },
+    {
+      "at": "2026-12-03T02:27:05+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_FINDING_DECISIONS",
+      "to": "CONSOLIDATING_EVIDENCE",
+      "artifact": "10-human-review-decisions.iter3.md",
+      "note": "Human Gate 2 APPROVED: no findings authorized for fix"
+    },
+    {
+      "at": "2026-12-03T02:27:11+00:00",
+      "actor": "EvidenceAgent",
+      "session_id": "CR-002-EvidenceAgent-6f65e4be",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "to": "AWAITING_RELEASE_DECISION",
+      "artifact": "14-evidence-summary.md,traceability.md,factory-run.json",
+      "note": "Evidence consolidated (recommendation=READY); awaiting Human Gate 3 (Release Manager)"
+    },
+    {
+      "at": "2026-12-03T02:28:05+00:00",
+      "actor": "Hector Castro (Release Manager)",
+      "session_id": null,
+      "from": "AWAITING_RELEASE_DECISION",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "artifact": "15-release-decision.json",
+      "note": "All ACs (AC-CR002.1..4) implemented in CampusFlowService/API/Repository with non-empty actor_id enforced even for ADMIN (RF-1 fixed and re-verified), 76 tests passing, 0 open review/security findings, full traceability consolidated. Ready for human merge."
+    }
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "human_decisions": [
+    {
+      "change_id": "CR-002",
+      "gate": "clarification",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Product Owner",
+      "reason": "PO clarification: Add CampusFlowService.update_event(event_id, actor_id, actor_role, title, capacity) allowing modification of title and capacity (>0). Only allowed if actor_role == 'ADMIN' or actor_id == stored event.owner_id from repository (never trust client-supplied owner_id). If actor_id is empty or unauthorized, raise AuthorizationError (defined in campusflow/errors.py, mapped to HTTP 403 in campusflow/api.py) with zero partial mutation.",
+      "recorded_at": "2026-12-03T01:33:35+00:00",
+      "artifact": "02-human-requirement-decision.md"
+    },
+    {
+      "change_id": "CR-002",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Tech Lead",
+      "reason": "Plan approved: AuthorizationError in errors.py, update_event in repository.py and service.py checking stored owner_id or ADMIN (never client-forged owner_id), PATCH endpoint mapping to 403, plus positive/negative/anonymous tests.",
+      "recorded_at": "2026-12-03T02:10:11+00:00",
+      "artifact": "04-human-plan-approval.md"
+    },
+    {
+      "change_id": "CR-002",
+      "gate": "findings",
+      "decision": "MODIFIED",
+      "by": "Hector Castro",
+      "role": "Human Reviewer",
+      "reason": "HR-1 (Human Reviewer): Require non-empty actor_id (actor_id is not None and bool(actor_id.strip())) even when actor_role == 'ADMIN' in CampusFlowService.update_event (campusflow/service.py); if actor_id is None or empty/whitespace, raise AuthorizationError with zero partial mutation. Add a unit test in tests/product/test_service.py verifying ADMIN with empty/None actor_id raises AuthorizationError.",
+      "recorded_at": "2026-12-03T02:24:51+00:00",
+      "review_round": 1,
+      "finding_decisions": {
+        "HR-1": "ACCEPTED"
+      },
+      "artifact": "10-human-review-decisions.md"
+    },
+    {
+      "change_id": "CR-002",
+      "gate": "findings",
+      "decision": "MODIFIED",
+      "by": "Hector Castro",
+      "role": "Human Reviewer",
+      "reason": "Accept RF-1 (MUST_FIX): require non-empty actor_id even when actor_role == 'ADMIN' in CampusFlowService.update_event and add unit test in tests/product/test_service.py.",
+      "recorded_at": "2026-12-03T02:25:49+00:00",
+      "review_round": 2,
+      "finding_decisions": {
+        "RF-1": "ACCEPTED"
+      },
+      "artifact": "10-human-review-decisions.iter2.md"
+    },
+    {
+      "change_id": "CR-002",
+      "gate": "findings",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Human Reviewer",
+      "reason": "RF-1 resolved and independently re-verified (76 passed, 1 xfailed, 0 open findings in 13-re-review.iter2.md). Approved to consolidate evidence.",
+      "recorded_at": "2026-12-03T02:27:05+00:00",
+      "review_round": 3,
+      "finding_decisions": {},
+      "artifact": "10-human-review-decisions.iter3.md"
+    },
+    {
+      "change_id": "CR-002",
+      "gate": "release",
+      "decision": "READY_FOR_HUMAN_MERGE",
+      "by": "Hector Castro",
+      "role": "Release Manager",
+      "reason": "All ACs (AC-CR002.1..4) implemented in CampusFlowService/API/Repository with non-empty actor_id enforced even for ADMIN (RF-1 fixed and re-verified), 76 tests passing, 0 open review/security findings, full traceability consolidated. Ready for human merge.",
+      "recorded_at": "2026-12-03T02:28:05+00:00",
+      "artifact": "15-release-decision.json"
+    }
+  ],
+  "base_commit": "712d13e1bcebcdefde130b859605ad0503c013f6",
+  "verification_log": [
+    {
+      "status": "FAIL",
+      "iteration": 1,
+      "artifact": "07-verification.txt",
+      "phase": "build"
+    },
+    {
+      "status": "PASS",
+      "iteration": 2,
+      "artifact": "07-verification.iter2.txt",
+      "phase": "build"
+    },
+    {
+      "status": "PASS",
+      "iteration": 3,
+      "artifact": "12-re-verification.txt",
+      "scanners_ok": true,
+      "phase": "fix-1"
+    },
+    {
+      "status": "PASS",
+      "iteration": 4,
+      "artifact": "12-re-verification.iter2.txt",
+      "scanners_ok": true,
+      "phase": "fix-2"
+    }
+  ],
+  "finding_decisions": {},
+  "findings_artifact": "10-human-review-decisions.iter3.md",
+  "finding_ledger": [
+    {
+      "round": 2,
+      "id": "RF-1",
+      "source": "Reviewer",
+      "severity": "MUST_FIX",
+      "file": "campusflow/service.py",
+      "human_decision": "ACCEPTED"
+    }
+  ],
+  "evidence": {
+    "session_id": "CR-002-EvidenceAgent-6f65e4be",
+    "artifact": "14-evidence-summary.md",
+    "recommendation": "READY",
+    "llm_traceability": true
+  }
+}

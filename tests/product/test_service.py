@@ -1,6 +1,7 @@
 import pytest
 
 from campusflow.errors import (
+    AuthorizationError,
     EventNotFoundError,
     InvalidEventError,
     RegistrationNotFoundError,
@@ -23,6 +24,48 @@ def test_create_and_list_event(service):
 def test_event_capacity_must_be_positive(service):
     with pytest.raises(InvalidEventError):
         service.create_event("Invalid", 0, "prof-1")
+
+
+def test_update_event_as_owner(service):
+    event = service.create_event("AI Meetup", 2, "prof-1")
+    updated = service.update_event(event.id, "prof-1", "USER", "Updated Title", 5)
+    assert updated.title == "Updated Title"
+    assert updated.capacity == 5
+
+
+def test_update_event_as_admin(service):
+    event = service.create_event("AI Meetup", 2, "prof-1")
+    updated = service.update_event(event.id, "admin-user", "ADMIN", "Admin Title", 10)
+    assert updated.title == "Admin Title"
+    assert updated.capacity == 10
+
+
+def test_update_event_as_admin_with_empty_actor_id_fails(service):
+    event = service.create_event("AI Meetup", 2, "prof-1")
+    with pytest.raises(AuthorizationError):
+        service.update_event(event.id, None, "ADMIN", "Admin Title", 10)
+    with pytest.raises(AuthorizationError):
+        service.update_event(event.id, "", "ADMIN", "Admin Title", 10)
+    with pytest.raises(AuthorizationError):
+        service.update_event(event.id, "   ", "ADMIN", "Admin Title", 10)
+
+
+def test_update_event_as_non_owner_fails(service):
+    event = service.create_event("AI Meetup", 2, "prof-1")
+    with pytest.raises(AuthorizationError):
+        service.update_event(event.id, "student-1", "USER", "Hacker Title", 10)
+
+
+def test_update_event_as_anonymous_fails(service):
+    event = service.create_event("AI Meetup", 2, "prof-1")
+    with pytest.raises(AuthorizationError):
+        service.update_event(event.id, None, None, "Anon Title", 10)
+
+
+def test_update_event_invalid_capacity(service):
+    event = service.create_event("AI Meetup", 2, "prof-1")
+    with pytest.raises(InvalidEventError):
+        service.update_event(event.id, "prof-1", "USER", "Title", 0)
 
 
 def test_register_when_space_is_available(service):

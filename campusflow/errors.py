@@ -18,5 +18,9 @@ class RegistrationNotFoundError(CampusFlowError):
     pass
 
 
+class AuthorizationError(CampusFlowError):
+    pass
+
+
 class DuplicateRegistrationError(CampusFlowError):
     pass

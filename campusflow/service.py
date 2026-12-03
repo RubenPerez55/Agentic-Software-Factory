@@ -1,4 +1,5 @@
 from .errors import (
+    AuthorizationError,
     DuplicateRegistrationError,
     EventNotFoundError,
     InvalidEventError,
@@ -22,6 +23,32 @@ class CampusFlowService:
 
     def list_events(self):
         return self.repository.list_events()
+
+    def update_event(
+        self,
+        event_id: int,
+        actor_id: str | None,
+        actor_role: str | None,
+        title: str,
+        capacity: int,
+    ):
+        event = self.repository.get_event(event_id)
+        if event is None:
+            raise EventNotFoundError(f"event {event_id} not found")
+
+        if not title.strip():
+            raise InvalidEventError("title is required")
+        if capacity <= 0:
+            raise InvalidEventError("capacity must be greater than zero")
+
+        has_valid_actor = actor_id is not None and bool(actor_id.strip())
+        is_admin = has_valid_actor and actor_role == "ADMIN"
+        is_owner = has_valid_actor and actor_id == event.owner_id
+
+        if not (is_admin or is_owner):
+            raise AuthorizationError("not authorized to modify this event")
+
+        return self.repository.update_event(event_id, title.strip(), capacity)
 
     def register(self, event_id: int, user_id: str):
         event = self.repository.get_event(event_id)
