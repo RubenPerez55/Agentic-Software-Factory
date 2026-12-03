@@ -1,9 +1,9 @@
 {
   "change_id": "CR-002",
-  "status": "AWAITING_CLARIFICATION",
+  "status": "AWAITING_PLAN_APPROVAL",
   "branch": "cr/CR-002",
   "created_at": "2026-12-03T01:06:49+00:00",
-  "updated_at": "2026-12-03T01:06:53+00:00",
+  "updated_at": "2026-12-03T01:34:33+00:00",
   "iterations": {
     "verify": 0,
     "review": 0,
@@ -11,7 +11,7 @@
   },
   "rate_limit_retries": 0,
   "human_gates": {
-    "clarification": "PENDING",
+    "clarification": "APPROVED",
     "plan": "PENDING",
     "findings": "PENDING",
     "release": "PENDING"
@@ -56,7 +56,55 @@
       "to": "AWAITING_CLARIFICATION",
       "artifact": "01-intake-report.md",
       "note": "Stopped for Product Owner clarification (HUMAN_CLARIFICATION_REQUIRED)"
+    },
+    {
+      "at": "2026-12-03T01:33:35+00:00",
+      "actor": "Hector Castro (Product Owner)",
+      "session_id": null,
+      "from": "AWAITING_CLARIFICATION",
+      "to": "AWAITING_CLARIFICATION",
+      "artifact": "02-human-requirement-decision.md",
+      "note": "Gate clarification recorded as APPROVED: PO clarification: Add CampusFlowService.update_event(event_id, actor_id, actor_role, title, capacity) allowing modification of title and capacity (>0). Only allowed if actor_role == 'ADMIN' or actor_id == stored event.owner_id from repository (never trust client-supplied owner_id). If actor_id is empty or unauthorized, raise AuthorizationError (defined in campusflow/errors.py, mapped to HTTP 403 in campusflow/api.py) with zero partial mutation."
+    },
+    {
+      "at": "2026-12-03T01:33:36+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_CLARIFICATION",
+      "to": "INTAKE_RUNNING",
+      "artifact": null,
+      "note": "Starting IntakeAgent"
+    },
+    {
+      "at": "2026-12-03T01:34:18+00:00",
+      "actor": "IntakeAgent",
+      "session_id": "CR-002-IntakeAgent-9eb08902",
+      "from": "INTAKE_RUNNING",
+      "to": "PLANNING_RUNNING",
+      "artifact": "01-intake-report.md",
+      "note": "Intake recommendation: PROCEED"
+    },
+    {
+      "at": "2026-12-03T01:34:33+00:00",
+      "actor": "PlannerAgent",
+      "session_id": "CR-002-PlannerAgent-64f73486",
+      "from": "PLANNING_RUNNING",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "03-implementation-plan.md",
+      "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
     }
   ],
-  "model": "gemini-3.1-flash-lite"
+  "model": "gemini-3.1-flash-lite",
+  "human_decisions": [
+    {
+      "change_id": "CR-002",
+      "gate": "clarification",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Product Owner",
+      "reason": "PO clarification: Add CampusFlowService.update_event(event_id, actor_id, actor_role, title, capacity) allowing modification of title and capacity (>0). Only allowed if actor_role == 'ADMIN' or actor_id == stored event.owner_id from repository (never trust client-supplied owner_id). If actor_id is empty or unauthorized, raise AuthorizationError (defined in campusflow/errors.py, mapped to HTTP 403 in campusflow/api.py) with zero partial mutation.",
+      "recorded_at": "2026-12-03T01:33:35+00:00",
+      "artifact": "02-human-requirement-decision.md"
+    }
+  ]
 }
