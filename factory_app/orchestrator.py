@@ -634,6 +634,11 @@ class FactoryOrchestrator:
             state["base_commit"] = evidence.git_output(["rev-parse", "HEAD"], self.repo_root)
         plan_text = _read_if_exists(run_dir(cid, self.repo_root) / "03-implementation-plan.md")
         allowed_paths = _extract_plan_files(plan_text or "")
+        if allowed_paths is not None and state["iterations"]["verify"] > 0:
+            for report_path in sorted(run_dir(cid, self.repo_root).glob("06-test-analysis*.md")):
+                report_text = _read_if_exists(report_path) or ""
+                for token in re.findall(r"tests/[A-Za-z0-9_./-]+\.py", report_text):
+                    allowed_paths.add(token.lstrip("./"))
         last_verif = state.get("verification", {}).get("artifact")
         prompt = _build_coder_prompt(
             cid,
