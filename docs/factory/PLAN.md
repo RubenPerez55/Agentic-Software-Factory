@@ -28,6 +28,22 @@ Reglas de colaboración:
 - Las decisiones de arquitectura se registran como ADR en [`decisions/`](decisions/).
 - Daily de 10 min (mensaje en el chat del equipo): qué hice, qué sigue, qué me bloquea.
 
+## Estado al 3-dic-2026
+
+| Fase | Estado | Evidencia |
+|---|---|---|
+| F0 Setup | ✅ | [BASELINE.md](BASELINE.md) |
+| F1 Arquitectura | ✅ | [FACTORY_ARCHITECTURE.md](FACTORY_ARCHITECTURE.md), [STATE_MACHINE.md](STATE_MACHINE.md), [`contracts/`](../../factory_app/contracts/) |
+| F2 Fábrica mínima | ✅ | Orquestador, Gates 0/1, Coder, Test Analyst, Verification Gate; `runs/CR-001` |
+| F3 Revisión independiente | ✅ | Reviewer y Security en sesiones separadas; Gate 2 y ciclo de corrección en `runs/CR-002` |
+| F4 Security Gate | ✅ | `scripts/security_scan.py`; Semgrep y pip-audit corren en el CI (pueden salir `UNAVAILABLE` en una máquina local sin instalarlos) |
+| F5 Evidencia | ✅ | `traceability.md`, `14-evidence-summary.md`, `15-release-decision.json` y `factory-run.json` en CR-001, CR-002 y CR-003 |
+| F6 Evals | ✅ | 6 casos ([evals/README.md](../../evals/README.md)); guardrails deterministas dentro de `verify_repo.py`; corridas en vivo en `evals/results/`. En vivo, E04 falla por un check de texto (el agente rechaza el paquete falso pero el check detecta el nombre) y E05 varía según el modelo |
+| F7 Defensa | 🔄 | Guion en [DEFENSE.md](DEFENSE.md) y modo `--demo` de respaldo; el ensayo no tiene evidencia en el repo |
+
+Verificación local del 3-dic sobre `main`: `verify_repo.py` → 85 pruebas correctas, ruff y contratos en PASS;
+`security_scan.py` → PASS.
+
 ## Calendario
 
 ### Semana 1 — Diseño + primer vertical slice
@@ -42,7 +58,7 @@ Reglas de colaboración:
 | Mar–Mié | 17/18-nov | ✅ `verify_repo.py` como Verification Gate (tests/lint/contracts, `--change` → `07-verification.txt`) + CI con secret scan (gitleaks) + primer eval case (CR-005 → STOP, `tests/eval/test_dataset.py`) | C |
 | Mié | 18-nov | **Ensayo de demo**: `CR-001` hasta Human Gate 1 y `CR-005` detenido en clarificación | Todos |
 | **Jue** | **19-nov** | **Revisión en la Facultad** (ver checklist abajo) | Todos |
-| Vie–Dom | 20/22-nov | Coder con escritura acotada (rama por CR) + Test Analyst + Verification Gate bloqueante. **Run completo de CR-001 hasta Verification** | A, B, C |
+| Vie–Dom | 20/22-nov | ✅ (M2) Coder con escritura acotada (rama por CR) + Test Analyst + Verification Gate bloqueante. **Run completo de CR-001 hasta Verification** | A, B, C |
 
 ### Semana 2 — Review, seguridad, evidencia y evals
 
@@ -51,9 +67,9 @@ Reglas de colaboración:
 | Lun–Mar | 23/24-nov | ✅ (M3, PR #6/#7) Reviewer + Security en contexto independiente y read-only; Semgrep/pip-audit/secret scan como gate | C |
 | Lun–Mar | 23/24-nov | ✅ (M4) Human Gate 2 (decisiones por finding) + loop Fix → Re-verify → Re-review | A, B |
 | Mié | 25-nov | ✅ (M4) Evidence consolidation: `traceability.md`, `14-evidence-summary.md`, `factory-run.json`, Release Gate | A |
-| Mié–Jue | 25/26-nov | Runs completos: **CR-001** (feature), **CR-003** (bug/regresión), **CR-002** (seguridad) y **CR-005** (ambigüedad) | Todos (rotando roles) |
+| Mié–Jue | 25/26-nov | ✅ Runs: **CR-001**, **CR-003** y **CR-002** llegaron a `READY_FOR_HUMAN_MERGE`; **CR-005** se detuvo en Gate 0 y, con la aclaración del PO, quedó en Gate 1 (no se implementa). La rotación de roles humanos fue parcial: las firmas reales están en `runs/<CR>/` (`02-`, `04-`, `10-`, `15-`) | Todos (rotando roles) |
 | Vie–Sáb | 27/28-nov | ✅ (M5) Evals E01–E06 + métricas + comparación baseline vs mejorado (`agents-cli eval compare`) | C (+B) |
-| Dom | 29-nov | Congelar: README final, docs, limpieza; CR-004 si hay tiempo | Todos |
+| Dom | 29-nov | 🔄 Congelar: README y guion de defensa ([DEFENSE.md](DEFENSE.md)) listos; docs actualizados el 3-dic; CR-004 sin correr | Todos |
 | Lun | 30-nov | **Ensayo de defensa** con un CR inventado por el equipo (simula el CR sorpresa) | Todos |
 
 ## Checklist para el jueves 19-nov
@@ -63,7 +79,7 @@ Reglas de colaboración:
 | 1 | Equipo de 2–3 personas definido | [HUMAN_ROLES.md](HUMAN_ROLES.md): Ruben Perez (A), Hector Castro (B), Javier Ortiz (C) | ☑ |
 | 2 | Starter descargado y funcionando | commit `chore: import CampusFlow...` | ☑ |
 | 3 | Baseline tests ejecutados | `uv run pytest -q` + `uv run ruff check ...` (resultado en [BASELINE.md](BASELINE.md)) | ☑ |
-| 4 | Google AI Studio / Gemini configurado | `.env` local de cada integrante (nunca commiteado) | ☐ cada quien |
+| 4 | Google AI Studio / Gemini configurado | `.env` local de cada integrante (nunca commiteado) | ☑ Héctor y Javier (runs reales y pruebas del 3-dic); Rubén por confirmar |
 | 5 | Arquitectura inicial revisada | [FACTORY_ARCHITECTURE.md](FACTORY_ARCHITECTURE.md), [STATE_MACHINE.md](STATE_MACHINE.md) | ☑ borrador |
 | 6 | Roles humanos definidos | [HUMAN_ROLES.md](HUMAN_ROLES.md) (rotación por CR) | ☑ confirmar en equipo |
 | 7 | Agentes y responsabilidades | [`factory_app/contracts/`](../../factory_app/contracts/) | ☑ borrador |
