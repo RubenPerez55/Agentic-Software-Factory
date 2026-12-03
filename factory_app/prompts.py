@@ -180,7 +180,12 @@ Rules & constraints:
   determines PASS/FAIL).
 - Format any new test file cleanly for `ruff`: separate third-party imports
   (e.g. `import pytest`) from local `from campusflow...` imports with a blank
-  line, sort imports alphabetically, and keep lines <= 100 characters.
+  line, sort imports alphabetically, remove unused imports, and keep lines <= 100
+  characters.
+- Before writing new tests, inspect existing test helpers/fixtures (e.g.
+  `tests/product/test_service.py`) and API schemas (`campusflow/api.py`); never
+  invent nonexistent pytest fixtures, and on retry iterations do not add
+  duplicate test files when Acceptance Criteria are already covered.
 - Use `git_diff_readonly` and selective `read_repo_file` calls to inspect changes.
 
 Output format (for `06-test-analysis.md`):
