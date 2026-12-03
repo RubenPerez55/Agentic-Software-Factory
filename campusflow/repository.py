@@ -26,6 +26,7 @@ class SQLiteCampusFlowRepository:
                 event_id INTEGER NOT NULL,
                 user_id TEXT NOT NULL,
                 status TEXT NOT NULL,
+                UNIQUE(event_id, user_id),
                 FOREIGN KEY(event_id) REFERENCES events(id)
             );
             """
@@ -54,8 +55,9 @@ class SQLiteCampusFlowRepository:
         ).fetchall()
         return [Event(r["id"], r["title"], r["capacity"], r["owner_id"]) for r in rows]
 
-    def add_registration(self, event_id: int, user_id: str, status: str) -> Registration:
-        # Deliberate starter gap: duplicate registration is currently possible.
+    def add_registration(
+        self, event_id: int, user_id: str, status: str = "ACTIVE"
+    ) -> Registration:
         self.connection.execute(
             "INSERT INTO registrations(event_id, user_id, status) VALUES (?, ?, ?)",
             (event_id, user_id, status),
