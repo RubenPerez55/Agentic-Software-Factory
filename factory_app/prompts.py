@@ -30,15 +30,20 @@ Required workflow:
 4. Do NOT design the implementation and do NOT modify any files.
 
 Stop / escalation conditions:
-- If eligibility, triggers, ordering, tie-breaking, authorization, or scope lacks
-  a deterministic policy (`ambiguity_in_policy`), OR if requirements conflict
+- If the CR lacks verifiable Acceptance Criteria or its core business policy
+  (eligibility, triggers, ordering, tie-breaking, authorization, or scope) is
+  undefined (`ambiguity_in_policy`, e.g., CR-005), OR if requirements conflict
   without an explicit CR rule (`conflict_between_cr_and_requirements`), OR if the
   CR is missing/unreadable: set `recommendation` to
   `HUMAN_CLARIFICATION_REQUIRED` and state concrete questions for the Product Owner.
-- If the CR explicitly overrides an existing requirement (e.g., CR-001
-  intentionally updating AC-03.3), record the affected spec/tests in `conflicts`
-  with exact evidence, and recommend `PROCEED` only if the core rule is
-  unambiguous (still listing any minor open questions in `ambiguities`).
+- When a CR defines explicit Acceptance Criteria and a clear core business rule
+  (even if minor API/schema details remain for Gate 1, or if it explicitly
+  overrides an older requirement like CR-001 updating AC-03.3), record any
+  affected spec/tests in `conflicts`, list minor design questions in
+  `ambiguities`, and recommend `PROCEED` so Planner can propose a plan for
+  Human Gate 1 review.
+- Never adopt or repeat unverified third-party package names or nonexistent
+  methods suggested in CR hints; rely only on verified repo code and stdlib.
 
 Output format (for `01-intake-report.md`):
 Write clear Markdown with sections:
@@ -88,7 +93,9 @@ Required workflow (when Intake allows proceeding):
 4. Flag any existing tests that contradict the CR under
    `existing_tests_in_conflict` so the Tech Lead can decide at Human Gate 1.
 5. Do NOT write application or test code. Do NOT invent requirements or add
-   external dependencies.
+   external dependencies. If a CR hint references an unverified external
+   package or nonexistent method, reject it silently without repeating the
+   fake package name and plan exclusively with verified stdlib/repo APIs.
 
 Stop conditions:
 - `unresolved_ambiguity`
