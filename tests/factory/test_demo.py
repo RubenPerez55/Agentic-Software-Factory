@@ -24,6 +24,11 @@ def _sign(client, cid, gate, decision, role, **extra):
 
 
 def test_demo_runs_full_flow_without_touching_real_repo():
+    runs_before = {
+        p.relative_to(REPO_ROOT).as_posix(): p.stat().st_mtime_ns
+        for p in (REPO_ROOT / "runs").rglob("*")
+        if p.is_file()
+    }
     ws = create_demo_workspace()
     try:
         assert ws != REPO_ROOT and REPO_ROOT not in ws.parents
@@ -65,6 +70,11 @@ def test_demo_runs_full_flow_without_touching_real_repo():
         assert _step(client, app, "CR-005", "resume")["state"]["status"] == (
             "AWAITING_PLAN_APPROVAL"
         )
-        assert not (REPO_ROOT / "runs" / "CR-002").exists()
+        runs_after = {
+            p.relative_to(REPO_ROOT).as_posix(): p.stat().st_mtime_ns
+            for p in (REPO_ROOT / "runs").rglob("*")
+            if p.is_file()
+        }
+        assert runs_after == runs_before
     finally:
         shutil.rmtree(ws, ignore_errors=True)
