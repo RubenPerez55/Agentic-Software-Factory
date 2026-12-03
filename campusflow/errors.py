@@ -20,3 +20,7 @@ class RegistrationNotFoundError(CampusFlowError):
 
 class AuthorizationError(CampusFlowError):
     pass
+
+
+class DuplicateRegistrationError(CampusFlowError):
+    pass
