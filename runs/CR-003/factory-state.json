@@ -1,33 +1,77 @@
 {
   "change_id": "CR-003",
-  "status": "AWAITING_PLAN_APPROVAL",
+  "status": "AWAITING_FINDING_DECISIONS",
   "branch": "cr/CR-003",
   "created_at": "2026-12-03T01:06:18+00:00",
-  "updated_at": "2026-12-03T01:06:27+00:00",
+  "updated_at": "2026-12-03T01:33:19+00:00",
   "iterations": {
-    "verify": 0,
-    "review": 0,
+    "verify": 2,
+    "review": 1,
     "fix": 0
   },
-  "rate_limit_retries": 0,
+  "rate_limit_retries": 4,
   "human_gates": {
     "clarification": "NOT_REQUIRED",
-    "plan": "PENDING",
+    "plan": "APPROVED",
     "findings": "PENDING",
     "release": "PENDING"
   },
   "verification": {
-    "status": "NOT_RUN"
+    "status": "PASS",
+    "iteration": 2,
+    "artifact": "07-verification.iter2.txt"
   },
   "review": {
-    "status": "NOT_RUN",
+    "status": "PASS",
     "must_fix": 0,
-    "should_fix": 0
+    "should_fix": 0,
+    "session_id": "CR-003-ReviewerAgent-52007d73",
+    "artifact": "08-review-report.md",
+    "findings": []
   },
   "security": {
-    "status": "NOT_RUN",
+    "status": "PASS",
     "high": 0,
-    "medium": 0
+    "medium": 0,
+    "session_id": "CR-003-SecurityAgent-23d28941",
+    "artifact": "09-security-report.md",
+    "findings": [],
+    "scanners": [
+      {
+        "tool": "secret_scan",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "sast_builtin",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "semgrep",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "semgrep CLI not installed in this environment"
+      },
+      {
+        "tool": "pip-audit",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "pip-audit CLI not installed in this environment"
+      }
+    ]
   },
   "history": [
     {
@@ -65,7 +109,154 @@
       "to": "AWAITING_PLAN_APPROVAL",
       "artifact": "03-implementation-plan.md",
       "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
+    },
+    {
+      "at": "2026-12-03T01:26:18+00:00",
+      "actor": "Hector Castro (Tech Lead)",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "04-human-plan-approval.md",
+      "note": "Gate plan recorded as MODIFIED: Include tests/product/test_known_gaps.py (remove @pytest.mark.xfail so test_duplicate_registration_is_rejected becomes PASS asserting DuplicateRegistrationError and count == 1) and add DB UNIQUE(event_id, user_id) constraint in campusflow/repository.py alongside Service validation."
+    },
+    {
+      "at": "2026-12-03T01:26:19+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "PLANNING_RUNNING",
+      "artifact": null,
+      "note": "Starting PlannerAgent"
+    },
+    {
+      "at": "2026-12-03T01:27:06+00:00",
+      "actor": "PlannerAgent",
+      "session_id": "CR-003-PlannerAgent-690b911a",
+      "from": "PLANNING_RUNNING",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "03-implementation-plan.md",
+      "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
+    },
+    {
+      "at": "2026-12-03T01:27:35+00:00",
+      "actor": "Hector Castro (Tech Lead)",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "artifact": "04-human-plan-approval.md",
+      "note": "Gate plan recorded as APPROVED: Updated plan incorporates both Service validation + DB UNIQUE(event_id, user_id) and converts xfail in tests/product/test_known_gaps.py to PASS."
+    },
+    {
+      "at": "2026-12-03T01:27:35+00:00",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "from": "AWAITING_PLAN_APPROVAL",
+      "to": "CODING_RUNNING",
+      "artifact": null,
+      "note": "Human Gate 1 APPROVED; starting M2 Coder -> Test Analyst -> Verification"
+    },
+    {
+      "at": "2026-12-03T01:28:04+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-003-CoderAgent-77107175",
+      "from": "CODING_RUNNING",
+      "to": "TEST_ANALYSIS_RUNNING",
+      "artifact": "05-coder-report.md",
+      "note": "Implementation pass 1 complete"
+    },
+    {
+      "at": "2026-12-03T01:29:11+00:00",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-003-TestAnalystAgent-9347282c",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "to": "VERIFYING",
+      "artifact": "06-test-analysis.md",
+      "note": "Test analysis pass 1 complete"
+    },
+    {
+      "at": "2026-12-03T01:29:13+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "VERIFYING",
+      "to": "CODING_RUNNING",
+      "artifact": "07-verification.txt",
+      "note": "Deterministic verification FAIL on iteration 1; returning to Coder"
+    },
+    {
+      "at": "2026-12-03T01:29:38+00:00",
+      "actor": "CoderAgent",
+      "session_id": "CR-003-CoderAgent-418904bc",
+      "from": "CODING_RUNNING",
+      "to": "TEST_ANALYSIS_RUNNING",
+      "artifact": "05-coder-report.iter2.md",
+      "note": "Implementation pass 2 complete"
+    },
+    {
+      "at": "2026-12-03T01:29:58+00:00",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-003-TestAnalystAgent-7c3da0c9",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "to": "VERIFYING",
+      "artifact": "06-test-analysis.iter2.md",
+      "note": "Test analysis pass 2 complete"
+    },
+    {
+      "at": "2026-12-03T01:30:00+00:00",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "artifact": "07-verification.iter2.txt",
+      "note": "Deterministic verification PASS on iteration 2"
+    },
+    {
+      "at": "2026-12-03T01:33:19+00:00",
+      "actor": "Reviewer+Security",
+      "session_id": "CR-003-ReviewerAgent-52007d73,CR-003-SecurityAgent-23d28941",
+      "from": "REVIEWING",
+      "to": "AWAITING_FINDING_DECISIONS",
+      "artifact": "08-review-report.md,09-security-report.md",
+      "note": "Independent review complete (must_fix=0, sec_high=0); awaiting Human Gate 2 (Human Reviewer)"
     }
   ],
-  "model": "gemini-3.1-flash-lite"
+  "model": "gemini-3.1-flash-lite",
+  "human_decisions": [
+    {
+      "change_id": "CR-003",
+      "gate": "plan",
+      "decision": "MODIFIED",
+      "by": "Hector Castro",
+      "role": "Tech Lead",
+      "reason": "Include tests/product/test_known_gaps.py (remove @pytest.mark.xfail so test_duplicate_registration_is_rejected becomes PASS asserting DuplicateRegistrationError and count == 1) and add DB UNIQUE(event_id, user_id) constraint in campusflow/repository.py alongside Service validation.",
+      "recorded_at": "2026-12-03T01:26:18+00:00",
+      "artifact": "04-human-plan-approval.md"
+    },
+    {
+      "change_id": "CR-003",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Tech Lead",
+      "reason": "Updated plan incorporates both Service validation + DB UNIQUE(event_id, user_id) and converts xfail in tests/product/test_known_gaps.py to PASS.",
+      "recorded_at": "2026-12-03T01:27:35+00:00",
+      "artifact": "04-human-plan-approval.md"
+    }
+  ],
+  "base_commit": "1a0678af79eab24de5ead4dc44670e085188c726",
+  "verification_log": [
+    {
+      "status": "FAIL",
+      "iteration": 1,
+      "artifact": "07-verification.txt",
+      "phase": "build"
+    },
+    {
+      "status": "PASS",
+      "iteration": 2,
+      "artifact": "07-verification.iter2.txt",
+      "phase": "build"
+    }
+  ],
+  "finding_decisions": {},
+  "findings_artifact": "10-human-review-decisions.md"
 }
