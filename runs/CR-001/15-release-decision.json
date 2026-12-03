@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-001",
+  "gate": "release",
+  "decision": "READY_FOR_HUMAN_MERGE",
+  "by": "Hector Castro",
+  "role": "Release Manager",
+  "reason": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings.",
+  "recorded_at": "2026-12-03T01:24:48+00:00"
+}

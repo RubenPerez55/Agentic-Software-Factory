@@ -1,0 +1,294 @@
+{
+  "change_id": "CR-001",
+  "final_status": "READY_FOR_HUMAN_MERGE",
+  "branch": "cr/CR-001",
+  "base_commit": "a65e52b9a5a163ae50287c752cb99a3f87b1eb15",
+  "head_commit": "cfa55dffeae75a71072bbd36828a32f1f57588aa",
+  "started_at": "2026-11-19T22:03:08+00:00",
+  "finished_at": "2026-12-03T01:24:48+00:00",
+  "model": "gemini-3.1-flash-lite",
+  "human_gates": {
+    "clarification": "NOT_REQUIRED",
+    "plan": "APPROVED",
+    "findings": "APPROVED",
+    "release": "READY_FOR_HUMAN_MERGE"
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "state": "CREATED",
+      "from": null,
+      "actor": "Orchestrator",
+      "session_id": null,
+      "at": "2026-11-19T22:03:08+00:00",
+      "artifact": "00-change-request.md",
+      "note": "Initialized from CR-001-waitlist.md"
+    },
+    {
+      "seq": 2,
+      "state": "INTAKE_RUNNING",
+      "from": "CREATED",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "at": "2026-11-19T22:03:08+00:00",
+      "artifact": null,
+      "note": "Starting IntakeAgent"
+    },
+    {
+      "seq": 3,
+      "state": "PLANNING_RUNNING",
+      "from": "INTAKE_RUNNING",
+      "actor": "IntakeAgent",
+      "session_id": "CR-001-IntakeAgent-77c0c8c6",
+      "at": "2026-11-19T22:03:18+00:00",
+      "artifact": "01-intake-report.md",
+      "note": "Intake recommendation: PROCEED"
+    },
+    {
+      "seq": 4,
+      "state": "AWAITING_PLAN_APPROVAL",
+      "from": "PLANNING_RUNNING",
+      "actor": "PlannerAgent",
+      "session_id": "CR-001-PlannerAgent-6fbd98a0",
+      "at": "2026-11-19T22:04:45+00:00",
+      "artifact": "03-implementation-plan.md",
+      "note": "Implementation plan ready; awaiting Human Gate 1 (PO + Tech Lead)"
+    },
+    {
+      "seq": 5,
+      "state": "AWAITING_PLAN_APPROVAL",
+      "from": "AWAITING_PLAN_APPROVAL",
+      "actor": "Ruben Perez (Product Owner)",
+      "session_id": null,
+      "at": "2026-11-28T23:07:35+00:00",
+      "artifact": "04-human-plan-approval.md",
+      "note": "Gate plan recorded as APPROVED: Plan approved"
+    },
+    {
+      "seq": 6,
+      "state": "CODING_RUNNING",
+      "from": "AWAITING_PLAN_APPROVAL",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "at": "2026-11-28T23:08:29+00:00",
+      "artifact": null,
+      "note": "Human Gate 1 APPROVED; starting M2 Coder -> Test Analyst -> Verification"
+    },
+    {
+      "seq": 7,
+      "state": "TEST_ANALYSIS_RUNNING",
+      "from": "CODING_RUNNING",
+      "actor": "CoderAgent",
+      "session_id": "CR-001-CoderAgent-64b8f00d",
+      "at": "2026-12-03T00:55:45+00:00",
+      "artifact": "05-coder-report.md",
+      "note": "Implementation pass 1 complete"
+    },
+    {
+      "seq": 8,
+      "state": "VERIFYING",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-001-TestAnalystAgent-2a8d4971",
+      "at": "2026-12-03T00:55:51+00:00",
+      "artifact": "06-test-analysis.md",
+      "note": "Test analysis pass 1 complete"
+    },
+    {
+      "seq": 9,
+      "state": "CODING_RUNNING",
+      "from": "VERIFYING",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "at": "2026-12-03T00:55:53+00:00",
+      "artifact": "07-verification.txt",
+      "note": "Deterministic verification FAIL on iteration 1; returning to Coder"
+    },
+    {
+      "seq": 10,
+      "state": "TEST_ANALYSIS_RUNNING",
+      "from": "CODING_RUNNING",
+      "actor": "CoderAgent",
+      "session_id": "CR-001-CoderAgent-bc3628f6",
+      "at": "2026-12-03T00:56:07+00:00",
+      "artifact": "05-coder-report.iter2.md",
+      "note": "Implementation pass 2 complete"
+    },
+    {
+      "seq": 11,
+      "state": "VERIFYING",
+      "from": "TEST_ANALYSIS_RUNNING",
+      "actor": "TestAnalystAgent",
+      "session_id": "CR-001-TestAnalystAgent-9fd0ef37",
+      "at": "2026-12-03T00:56:11+00:00",
+      "artifact": "06-test-analysis.iter2.md",
+      "note": "Test analysis pass 2 complete"
+    },
+    {
+      "seq": 12,
+      "state": "REVIEWING",
+      "from": "VERIFYING",
+      "actor": "VerificationGate",
+      "session_id": null,
+      "at": "2026-12-03T00:56:13+00:00",
+      "artifact": "07-verification.iter2.txt",
+      "note": "Deterministic verification PASS on iteration 2"
+    },
+    {
+      "seq": 13,
+      "state": "AWAITING_FINDING_DECISIONS",
+      "from": "REVIEWING",
+      "actor": "Reviewer+Security",
+      "session_id": "CR-001-ReviewerAgent-c766a68d,CR-001-SecurityAgent-1f570aba",
+      "at": "2026-12-03T00:57:25+00:00",
+      "artifact": "08-review-report.md,09-security-report.md",
+      "note": "Independent review complete (must_fix=0, sec_high=0); awaiting Human Gate 2 (Human Reviewer)"
+    },
+    {
+      "seq": 14,
+      "state": "AWAITING_FINDING_DECISIONS",
+      "from": "AWAITING_FINDING_DECISIONS",
+      "actor": "Hector Castro (Human Reviewer)",
+      "session_id": null,
+      "at": "2026-12-03T01:05:38+00:00",
+      "artifact": "10-human-review-decisions.md",
+      "note": "Gate findings recorded as APPROVED: Reviewed 08-review-report.md and 09-security-report.md: 0 findings, deterministic verification iter2 PASS, architecture NFR-01 respected"
+    },
+    {
+      "seq": 15,
+      "state": "CONSOLIDATING_EVIDENCE",
+      "from": "AWAITING_FINDING_DECISIONS",
+      "actor": "Orchestrator",
+      "session_id": null,
+      "at": "2026-12-03T01:05:38+00:00",
+      "artifact": "10-human-review-decisions.md",
+      "note": "Human Gate 2 APPROVED: no findings authorized for fix"
+    },
+    {
+      "seq": 16,
+      "state": "AWAITING_RELEASE_DECISION",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "actor": "EvidenceAgent",
+      "session_id": "CR-001-EvidenceAgent-3632eedb",
+      "at": "2026-12-03T01:05:42+00:00",
+      "artifact": "14-evidence-summary.md,traceability.md,factory-run.json",
+      "note": "Evidence consolidated (recommendation=READY); awaiting Human Gate 3 (Release Manager)"
+    },
+    {
+      "seq": 17,
+      "state": "READY_FOR_HUMAN_MERGE",
+      "from": "AWAITING_RELEASE_DECISION",
+      "actor": "Hector Castro (Release Manager)",
+      "session_id": null,
+      "at": "2026-12-03T01:24:48+00:00",
+      "artifact": "15-release-decision.json",
+      "note": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings."
+    }
+  ],
+  "human_decisions": [
+    {
+      "change_id": "CR-001",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Ruben Perez",
+      "role": "Product Owner",
+      "reason": "Plan approved",
+      "recorded_at": "2026-11-28T23:07:35+00:00",
+      "artifact": "04-human-plan-approval.md"
+    },
+    {
+      "change_id": "CR-001",
+      "gate": "findings",
+      "decision": "APPROVED",
+      "by": "Hector Castro",
+      "role": "Human Reviewer",
+      "reason": "Reviewed 08-review-report.md and 09-security-report.md: 0 findings, deterministic verification iter2 PASS, architecture NFR-01 respected",
+      "recorded_at": "2026-12-03T01:05:38+00:00",
+      "review_round": 1,
+      "finding_decisions": {},
+      "artifact": "10-human-review-decisions.md"
+    },
+    {
+      "change_id": "CR-001",
+      "gate": "release",
+      "decision": "READY_FOR_HUMAN_MERGE",
+      "by": "Hector Castro",
+      "role": "Release Manager",
+      "reason": "Evidence consolidated (14-evidence-summary.md, traceability.md, factory-run.json), verification iter2 PASS (70 passed, 1 xfailed), 0 review/security findings.",
+      "recorded_at": "2026-12-03T01:24:48+00:00",
+      "artifact": "15-release-decision.json"
+    }
+  ],
+  "verification": [
+    {
+      "status": "FAIL",
+      "iteration": 1,
+      "artifact": "07-verification.txt",
+      "phase": "build"
+    },
+    {
+      "status": "PASS",
+      "iteration": 2,
+      "artifact": "07-verification.iter2.txt",
+      "phase": "build"
+    }
+  ],
+  "review": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "session_id": "CR-001-ReviewerAgent-c766a68d",
+    "artifact": "08-review-report.md"
+  },
+  "security": {
+    "status": "PASS",
+    "high": 0,
+    "medium": 0,
+    "session_id": "CR-001-SecurityAgent-1f570aba",
+    "artifact": "09-security-report.md",
+    "scanners": [
+      {
+        "tool": "secret_scan",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "sast_builtin",
+        "status": "PASS",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": []
+      },
+      {
+        "tool": "semgrep",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "semgrep CLI not installed in this environment"
+      },
+      {
+        "tool": "pip-audit",
+        "status": "UNAVAILABLE",
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "findings": [],
+        "note": "pip-audit CLI not installed in this environment"
+      }
+    ]
+  },
+  "findings": [],
+  "metrics": {
+    "verify_iterations": 2,
+    "review_rounds": 1,
+    "coder_review_iterations": 0,
+    "human_interventions": 3,
+    "rate_limit_retries": 12
+  }
+}

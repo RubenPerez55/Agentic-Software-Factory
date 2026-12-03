@@ -1,0 +1,58 @@
+# Verification CR-001 (iteration 1) — 2026-12-03T00:55:53+00:00
+
+## tests
+$ /Users/hectorcastlz/DocumentsLocal/codingBS/agentFactory/Agentic-Software-Factory/.venv/bin/python -m pytest -q
+..........................................................x..........F.  [100%]
+=================================== FAILURES ===================================
+______________________ test_waitlisted_user_cancellation _______________________
+
+service = <campusflow.service.CampusFlowService object at 0x10cf87c50>
+
+    def test_waitlisted_user_cancellation(service):
+        # Setup: Event with 1 capacity
+        event = service.create_event("Waitlist Cancel Test", 1, "owner-1")
+        service.register(event.id, "active-1")
+        service.register(event.id, "wait-1")
+        service.register(event.id, "wait-2")
+    
+        # Cancel a waitlisted user directly
+        service.cancel(event.id, "wait-1")
+    
+        # Verify wait-1 is gone
+>       with pytest.raises(RegistrationNotFoundError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE RegistrationNotFoundError
+
+tests/product/test_waitlist_extended.py:24: Failed
+=============================== warnings summary ===============================
+factory_app/workflows.py:6
+  /Users/hectorcastlz/DocumentsLocal/codingBS/agentFactory/Agentic-Software-Factory/factory_app/workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app/workflows.py:12
+  /Users/hectorcastlz/DocumentsLocal/codingBS/agentFactory/Agentic-Software-Factory/factory_app/workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+.venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /Users/hectorcastlz/DocumentsLocal/codingBS/agentFactory/Agentic-Software-Factory/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_waitlist_extended.py::test_waitlisted_user_cancellation
+1 failed, 69 passed, 1 xfailed, 3 warnings in 1.63s
+
+## lint
+$ /Users/hectorcastlz/DocumentsLocal/codingBS/agentFactory/Agentic-Software-Factory/.venv/bin/python -m ruff check campusflow tests factory_app scripts
+All checks passed!
+
+## contracts
+$ contract_checks.check_contracts()
+all agent contracts OK
+
+## summary
+tests: FAIL
+lint: PASS
+contracts: PASS
+VERIFY_REPO: FAIL
+

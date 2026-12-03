@@ -219,19 +219,44 @@ def _build_coder_prompt(
     return "\n\n".join(sections)
 
 
-def _build_test_analyst_prompt(change_id: str, repo_root: Path) -> str:
+def _build_test_analyst_prompt(
+    change_id: str,
+    repo_root: Path,
+    iteration: int = 1,
+) -> str:
     folder = run_dir(change_id, repo_root)
     sections = [
-        f"Analyze test coverage and gaps for `{change_id}`.",
+        f"Analyze test coverage and gaps for `{change_id}` (iteration {iteration}).",
         "Use `git_diff_readonly`, `read_repo_file`, and `write_test_file` (ONLY under `tests/`). "
         "Do NOT modify application code and do NOT declare Verification PASS.",
     ]
+    if iteration > 1:
+        sections.append(
+            f"IMPORTANT (retry iteration {iteration}): The Coder just fixed failures from the "
+            "previous verification run. Inspect the prior test analysis and verification report "
+            "below; if all Acceptance Criteria are already covered by existing tests, do NOT "
+            "create new test files—just confirm coverage and let VerificationGate re-verify."
+        )
+    coder_artifact = (
+        "05-coder-report.md" if iteration == 1 else f"05-coder-report.iter{iteration}.md"
+    )
+    if not (folder / coder_artifact).exists():
+        coder_artifact = "05-coder-report.md"
     preloaded = [
         (f"runs/{change_id}/00-change-request.md", folder / "00-change-request.md"),
         ("docs/REQUIREMENTS.md", repo_root / "docs/REQUIREMENTS.md"),
         (f"runs/{change_id}/03-implementation-plan.md", folder / "03-implementation-plan.md"),
-        (f"runs/{change_id}/05-coder-report.md", folder / "05-coder-report.md"),
+        (f"runs/{change_id}/{coder_artifact}", folder / coder_artifact),
     ]
+    if iteration > 1:
+        prev_ta = (
+            "06-test-analysis.md" if iteration == 2 else f"06-test-analysis.iter{iteration - 1}.md"
+        )
+        prev_ver = (
+            "07-verification.txt" if iteration == 2 else f"07-verification.iter{iteration - 1}.txt"
+        )
+        preloaded.append((f"runs/{change_id}/{prev_ta}", folder / prev_ta))
+        preloaded.append((f"runs/{change_id}/{prev_ver}", folder / prev_ver))
     for label, path in preloaded:
         content = _read_if_exists(path)
         if content is not None:
@@ -667,10 +692,10 @@ class FactoryOrchestrator:
 
     def _run_test_analyst(self, state: dict[str, Any]) -> dict[str, Any]:
         cid = state["change_id"]
-        prompt = _build_test_analyst_prompt(cid, self.repo_root)
+        iteration = state["iterations"]["verify"] + 1
+        prompt = _build_test_analyst_prompt(cid, self.repo_root, iteration=iteration)
         output, session_id = self._invoke_with_retry(state, agents.test_analyst_agent, prompt)
 
-        iteration = state["iterations"]["verify"] + 1
         artifact_name = (
             "06-test-analysis.md" if iteration == 1 else f"06-test-analysis.iter{iteration}.md"
         )
